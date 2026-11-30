@@ -474,26 +474,22 @@
 
           <!-- Table View Tabs -->
           <nav class="table-view-tabs" aria-label="Switch Table View">
-            <button class="view-tab-btn active" data-target="all">
-              <span>All Tables (Overview)</span>
-              <span class="tab-badge" id="badgeCountAll">0</span>
-            </button>
-            <button class="view-tab-btn" data-target="table-transactions">
+            <a href="billings.html" class="view-tab-btn active">
               <span>Transactions</span>
               <span class="tab-badge" id="badgeCountTransactions">0</span>
-            </button>
-            <button class="view-tab-btn" data-target="table-doctor">
+            </a>
+            <a href="doctor-financials.html" class="view-tab-btn">
               <span>Doctor Financial Summary</span>
               <span class="tab-badge" id="badgeCountDoctor">0</span>
-            </button>
-            <button class="view-tab-btn" data-target="table-prakruti">
+            </a>
+            <a href="prakruti-consultations.html" class="view-tab-btn">
               <span>Prakruti &amp; Consultations</span>
               <span class="tab-badge" id="badgeCountPrakruti">0</span>
-            </button>
-            <button class="view-tab-btn" data-target="table-programme">
+            </a>
+            <a href="programme-financials.html" class="view-tab-btn">
               <span>Programme Financials</span>
               <span class="tab-badge" id="badgeCountProgramme">0</span>
-            </button>
+            </a>
           </nav>
 
           <!-- ============================================================= -->
@@ -542,141 +538,24 @@
                 </tfoot>
               </table>
             </div>
-          </section>
 
-          <!-- ============================================================= -->
-          <!-- TABLE 1: Doctor Financial Summary (Price Calculator)         -->
-          <!-- ============================================================= -->
-          <section class="price-calculator-card" id="cardDoctorPricing" aria-label="Doctor Financial Calculator Table">
-            <div class="pc-banner-header">
-              <div class="pc-banner-top-row">
-                <h2 class="pc-banner-title">PRICE CALCULATOR</h2>
-                <div class="pc-banner-actions">
-                  <button class="pc-btn-download-excel" id="exportDoctorBtn" title="Download Doctor Financial Table as Excel (.xlsx)">
-                    <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2">
-                      <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
-                      <polyline points="7 10 12 15 17 10"></polyline>
-                      <line x1="12" y1="15" x2="12" y2="3"></line>
-                    </svg>
-                    <span>Download Excel</span>
-                  </button>
-                </div>
+            <div class="table-pagination-bar" id="paginationTransactions">
+              <div class="pagination-left">
+                <span class="pagination-summary" id="transactionsPageSummary">Showing 0 entries</span>
+                <label class="pagination-page-size">
+                  <span>Rows per page:</span>
+                  <select class="page-size-select" id="transactionsPageSize" aria-label="Rows per page">
+                    <option value="10" selected>10</option>
+                    <option value="20">20</option>
+                    <option value="30">30</option>
+                  </select>
+                </label>
               </div>
-            </div>
-            <div class="pc-banner-subtitle-bar">
-              Accounting for financial factors to identify the optimal price for products and services
-            </div>
-
-            <div class="pc-table-wrapper">
-              <table class="pc-custom-table" id="tableDoctorPricing">
-                <thead>
-                  <tr>
-                    <th class="col-index">No.</th>
-                    <th>Doctor Name</th>
-                    <th>Consultant Number</th>
-                    <th>Package Number</th>
-                    <th>consultant Amount</th>
-                    <th>Package Amount</th>
-                    <th>Total Amount</th>
-                  </tr>
-                </thead>
-                <tbody id="doctorTableBody">
-                  <!-- Populated dynamically via billings.js -->
-                </tbody>
-                <tfoot id="doctorTableFoot">
-                  <!-- Total row -->
-                </tfoot>
-              </table>
-            </div>
-          </section>
-
-          <!-- ============================================================= -->
-          <!-- TABLE 2: Patient Prakruti & Booked Appointment Details       -->
-          <!-- ============================================================= -->
-          <section class="price-calculator-card" id="cardPrakrutiAnalysis" aria-label="Patient Prakruti Analysis Table">
-            <div class="pc-banner-header">
-              <div class="pc-banner-top-row">
-                <h2 class="pc-banner-title">PRICE CALCULATOR</h2>
-                <div class="pc-banner-actions">
-                  <button class="pc-btn-download-excel" id="exportPrakrutiBtn" title="Download Prakruti & Appointment Table as Excel (.xlsx)">
-                    <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2">
-                      <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
-                      <polyline points="7 10 12 15 17 10"></polyline>
-                      <line x1="12" y1="15" x2="12" y2="3"></line>
-                    </svg>
-                    <span>Download Excel</span>
-                  </button>
-                </div>
+              <div class="pagination-right">
+                <button type="button" class="btn-pagination" id="transactionsPrevBtn" disabled>Prev</button>
+                <span class="pagination-page-info" id="transactionsPageInfo">Page 1 of 1</span>
+                <button type="button" class="btn-pagination" id="transactionsNextBtn" disabled>Next</button>
               </div>
-            </div>
-            <div class="pc-banner-subtitle-bar">
-              Accounting for financial factors to identify the optimal price for products and services
-            </div>
-
-            <div class="pc-table-wrapper">
-              <table class="pc-custom-table" id="tablePrakrutiAnalysis">
-                <thead>
-                  <tr>
-                    <th class="col-index">No.</th>
-                    <th>Name</th>
-                    <th>Age</th>
-                    <th>Number</th>
-                    <th>city</th>
-                    <th>Prakruti Analysis</th>
-                    <th>Health Concern</th>
-                    <th>Booked Appointment Date</th>
-                  </tr>
-                </thead>
-                <tbody id="prakrutiTableBody">
-                  <!-- Populated dynamically via billings.js -->
-                </tbody>
-              </table>
-            </div>
-          </section>
-
-          <!-- ============================================================= -->
-          <!-- TABLE 3: Programme Financials & Enrollments                   -->
-          <!-- ============================================================= -->
-          <section class="price-calculator-card" id="cardProgrammePricing" aria-label="Programme Pricing Table">
-            <div class="pc-banner-header">
-              <div class="pc-banner-top-row">
-                <h2 class="pc-banner-title">PRICE CALCULATOR</h2>
-                <div class="pc-banner-actions">
-                  <button class="pc-btn-download-excel" id="exportProgrammeBtn" title="Download Programme Financial Table as Excel (.xlsx)">
-                    <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2">
-                      <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
-                      <polyline points="7 10 12 15 17 10"></polyline>
-                      <line x1="12" y1="15" x2="12" y2="3"></line>
-                    </svg>
-                    <span>Download Excel</span>
-                  </button>
-                </div>
-              </div>
-            </div>
-            <div class="pc-banner-subtitle-bar">
-              Accounting for financial factors to identify the optimal price for products and services
-            </div>
-
-            <div class="pc-table-wrapper">
-              <table class="pc-custom-table" id="tableProgrammePricing">
-                <thead>
-                  <tr>
-                    <th class="col-index">No.</th>
-                    <th>Programme</th>
-                    <th>Doctor Margin (40%)</th>
-                    <th>Company Margin (60%)</th>
-                    <th>City</th>
-                    <th>Enrollment date</th>
-                    <th>Total Amount</th>
-                  </tr>
-                </thead>
-                <tbody id="programmeTableBody">
-                  <!-- Populated dynamically via billings.js -->
-                </tbody>
-                <tfoot id="programmeTableFoot">
-                  <!-- Total row -->
-                </tfoot>
-              </table>
             </div>
           </section>
         </div>

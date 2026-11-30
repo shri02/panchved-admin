@@ -17,7 +17,6 @@ document.addEventListener('DOMContentLoaded', () => {
     summary: {}
   };
 
-  let activeTab = 'all'; // 'all', 'table-transactions', 'table-doctor', 'table-prakruti', 'table-programme'
   let currentSearch = '';
   let selectedDoctor = 'all';
   let selectedCity = 'all';
@@ -25,6 +24,21 @@ document.addEventListener('DOMContentLoaded', () => {
   let toDate = '';
   let activePreset = 'all';
   let searchDebounceTimer = null;
+
+  // Pagination State per table (10, 20, 30 rows per page)
+  const paginationState = {
+    transactions: { page: 1, pageSize: 10 },
+    doctor: { page: 1, pageSize: 10 },
+    prakruti: { page: 1, pageSize: 10 },
+    programme: { page: 1, pageSize: 10 }
+  };
+
+  function resetAllPages() {
+    paginationState.transactions.page = 1;
+    paginationState.doctor.page = 1;
+    paginationState.prakruti.page = 1;
+    paginationState.programme.page = 1;
+  }
 
   // DOM Elements
   const searchInput = document.getElementById('billingSearchInput');
@@ -36,7 +50,6 @@ document.addEventListener('DOMContentLoaded', () => {
   const resetFiltersBtn = document.getElementById('resetFiltersBtn');
   const exportAllMasterBtn = document.getElementById('exportAllMasterBtn');
   const presetPills = document.querySelectorAll('.filter-pill');
-  const viewTabBtns = document.querySelectorAll('.view-tab-btn');
 
   // KPI elements
   const kpiTotalDoctors = document.getElementById('kpiTotalDoctors');
@@ -334,9 +347,70 @@ document.addEventListener('DOMContentLoaded', () => {
     updateTabCounts(txns.length, docs.length, prak.length, prog.length);
   }
 
+  // Shared Pagination Helper
+  function paginateItems(items, key) {
+    const state = paginationState[key];
+    const total = items.length;
+    const totalPages = Math.max(1, Math.ceil(total / state.pageSize));
+    if (state.page > totalPages) state.page = totalPages;
+    if (state.page < 1) state.page = 1;
+
+    const startIdx = (state.page - 1) * state.pageSize;
+    const endIdx = Math.min(startIdx + state.pageSize, total);
+
+    const summaryEl = document.getElementById(`${key}PageSummary`);
+    const infoEl = document.getElementById(`${key}PageInfo`);
+    const prevBtn = document.getElementById(`${key}PrevBtn`);
+    const nextBtn = document.getElementById(`${key}NextBtn`);
+
+    if (summaryEl) {
+      summaryEl.textContent = total === 0
+        ? 'Showing 0 entries'
+        : `Showing ${startIdx + 1} to ${endIdx} of ${total} entries`;
+    }
+    if (infoEl) {
+      infoEl.textContent = `Page ${state.page} of ${totalPages}`;
+    }
+    if (prevBtn) prevBtn.disabled = state.page <= 1 || total === 0;
+    if (nextBtn) nextBtn.disabled = state.page >= totalPages || total === 0;
+
+    return items.slice(startIdx, endIdx);
+  }
+
+  // Bind Pagination Controls for all 4 tables
+  ['transactions', 'doctor', 'prakruti', 'programme'].forEach(key => {
+    const sizeSelect = document.getElementById(`${key}PageSize`);
+    const prevBtn = document.getElementById(`${key}PrevBtn`);
+    const nextBtn = document.getElementById(`${key}NextBtn`);
+
+    if (sizeSelect) {
+      sizeSelect.addEventListener('change', (e) => {
+        paginationState[key].pageSize = parseInt(e.target.value, 10) || 10;
+        paginationState[key].page = 1;
+        renderAll();
+      });
+    }
+    if (prevBtn) {
+      prevBtn.addEventListener('click', () => {
+        if (paginationState[key].page > 1) {
+          paginationState[key].page--;
+          renderAll();
+        }
+      });
+    }
+    if (nextBtn) {
+      nextBtn.addEventListener('click', () => {
+        paginationState[key].page++;
+        renderAll();
+      });
+    }
+  });
+
   // Render Table 1: Cashfree Transactions & Receipts
   function renderTransactionsTable(items) {
     if (!transactionsTableBody) return;
+
+    const pageItems = paginateItems(items, 'transactions');
 
     if (items.length === 0) {
       transactionsTableBody.innerHTML = `
@@ -355,12 +429,14 @@ document.addEventListener('DOMContentLoaded', () => {
     }
 
     let totalSuccessAmount = 0;
-
-    const rowsHtml = items.map((t, idx) => {
-      const statusLower = (t.payment_status || 'Pending').toLowerCase();
-      if (statusLower === 'success') {
+    items.forEach(t => {
+      if ((t.payment_status || 'Pending').toLowerCase() === 'success') {
         totalSuccessAmount += Number(t.amount) || 0;
       }
+    });
+
+    const rowsHtml = pageItems.map((t, idx) => {
+      const statusLower = (t.payment_status || 'Pending').toLowerCase();
 
       return `
         <tr>
@@ -405,8 +481,8 @@ document.addEventListener('DOMContentLoaded', () => {
     receiptBtns.forEach(btn => {
       btn.addEventListener('click', () => {
         const idx = parseInt(btn.getAttribute('data-txn-index'), 10);
-        if (!isNaN(idx) && items[idx]) {
-          openReceiptModal(items[idx]);
+        if (!isNaN(idx) && pageItems[idx]) {
+          openReceiptModal(pageItems[idx]);
         }
       });
     });
@@ -485,9 +561,11 @@ document.addEventListener('DOMContentLoaded', () => {
     });
   }
 
-  // Render Table 1: Doctor Pricing
+  // Render Table 2: Doctor Pricing
   function renderDoctorTable(items) {
     if (!doctorTableBody) return;
+
+    const pageItems = paginateItems(items, 'doctor');
 
     if (items.length === 0) {
       doctorTableBody.innerHTML = `
@@ -511,25 +589,25 @@ document.addEventListener('DOMContentLoaded', () => {
     let totalPackageAmount = 0;
     let grandDoctorAmount = 0;
 
-    const rowsHtml = items.map(d => {
+    items.forEach(d => {
       totalConsultCount += Number(d.consultant_number) || 0;
       totalPackageCount += Number(d.package_number) || 0;
       totalConsultAmount += Number(d.consultant_amount) || 0;
       totalPackageAmount += Number(d.package_amount) || 0;
       grandDoctorAmount += Number(d.total_amount) || 0;
+    });
 
-      return `
-        <tr>
-          <td class="col-index">${d.display_no || d.no}</td>
-          <td style="font-weight: 600; color: #1e293b;">${escapeHtml(d.doctor_name)}</td>
-          <td>${d.consultant_number}</td>
-          <td>${d.package_number}</td>
-          <td class="td-amount">${formatINR(d.consultant_amount)}</td>
-          <td class="td-amount">${formatINR(d.package_amount)}</td>
-          <td class="td-amount highlight">${formatINR(d.total_amount)}</td>
-        </tr>
-      `;
-    }).join('');
+    const rowsHtml = pageItems.map(d => `
+      <tr>
+        <td class="col-index">${d.display_no || d.no}</td>
+        <td style="font-weight: 600; color: #1e293b;">${escapeHtml(d.doctor_name)}</td>
+        <td>${d.consultant_number}</td>
+        <td>${d.package_number}</td>
+        <td class="td-amount">${formatINR(d.consultant_amount)}</td>
+        <td class="td-amount">${formatINR(d.package_amount)}</td>
+        <td class="td-amount highlight">${formatINR(d.total_amount)}</td>
+      </tr>
+    `).join('');
 
     doctorTableBody.innerHTML = rowsHtml;
 
@@ -547,9 +625,11 @@ document.addEventListener('DOMContentLoaded', () => {
     }
   }
 
-  // Render Table 2: Patient Prakruti & Consultations
+  // Render Table 3: Patient Prakruti & Consultations
   function renderPrakrutiTable(items) {
     if (!prakrutiTableBody) return;
+
+    const pageItems = paginateItems(items, 'prakruti');
 
     if (items.length === 0) {
       prakrutiTableBody.innerHTML = `
@@ -566,7 +646,7 @@ document.addEventListener('DOMContentLoaded', () => {
       return;
     }
 
-    const rowsHtml = items.map(p => {
+    const rowsHtml = pageItems.map(p => {
       const prakrutiStr = (p.prakruti_analysis || 'Vata-Pitta');
       let pillClass = '';
       if (prakrutiStr.toLowerCase().includes('pitta')) pillClass = 'pitta';
@@ -594,6 +674,8 @@ document.addEventListener('DOMContentLoaded', () => {
   function renderProgrammeTable(items) {
     if (!programmeTableBody) return;
 
+    const pageItems = paginateItems(items, 'programme');
+
     if (items.length === 0) {
       programmeTableBody.innerHTML = `
         <tr>
@@ -611,9 +693,11 @@ document.addEventListener('DOMContentLoaded', () => {
     }
 
     let grandProgrammeTotal = 0;
-
-    const rowsHtml = items.map(pr => {
+    items.forEach(pr => {
       grandProgrammeTotal += Number(pr.total_amount) || 0;
+    });
+
+    const rowsHtml = pageItems.map(pr => {
       const docMargin = pr.doctor_margin !== undefined ? Number(pr.doctor_margin) : (Number(pr.amount) || 0) * 0.40;
       const compMargin = pr.company_margin !== undefined ? Number(pr.company_margin) : (Number(pr.amount) || 0) * 0.60;
 
@@ -690,6 +774,7 @@ document.addEventListener('DOMContentLoaded', () => {
         if (clearSearchBtn) {
           clearSearchBtn.style.display = currentSearch ? 'block' : 'none';
         }
+        resetAllPages();
         renderAll();
       }, 250);
     });
@@ -700,6 +785,7 @@ document.addEventListener('DOMContentLoaded', () => {
       if (searchInput) searchInput.value = '';
       currentSearch = '';
       clearSearchBtn.style.display = 'none';
+      resetAllPages();
       renderAll();
     });
   }
@@ -707,6 +793,7 @@ document.addEventListener('DOMContentLoaded', () => {
   if (doctorSelect) {
     doctorSelect.addEventListener('change', (e) => {
       selectedDoctor = e.target.value;
+      resetAllPages();
       renderAll();
     });
   }
@@ -714,6 +801,7 @@ document.addEventListener('DOMContentLoaded', () => {
   if (citySelect) {
     citySelect.addEventListener('change', (e) => {
       selectedCity = e.target.value;
+      resetAllPages();
       renderAll();
     });
   }
@@ -721,6 +809,7 @@ document.addEventListener('DOMContentLoaded', () => {
   if (fromDateInput) {
     fromDateInput.addEventListener('change', (e) => {
       fromDate = e.target.value;
+      resetAllPages();
       renderAll();
     });
   }
@@ -728,6 +817,7 @@ document.addEventListener('DOMContentLoaded', () => {
   if (toDateInput) {
     toDateInput.addEventListener('change', (e) => {
       toDate = e.target.value;
+      resetAllPages();
       renderAll();
     });
   }
@@ -753,6 +843,7 @@ document.addEventListener('DOMContentLoaded', () => {
       const allPill = document.querySelector('.filter-pill[data-preset="all"]');
       if (allPill) allPill.classList.add('active');
 
+      resetAllPages();
       renderAll();
     });
   }
@@ -792,45 +883,8 @@ document.addEventListener('DOMContentLoaded', () => {
       if (fromDateInput) fromDateInput.value = fromDate;
       if (toDateInput) toDateInput.value = toDate;
 
+      resetAllPages();
       renderAll();
-    });
-  });
-
-  // Table View Tabs
-  viewTabBtns.forEach(btn => {
-    btn.addEventListener('click', () => {
-      viewTabBtns.forEach(b => b.classList.remove('active'));
-      btn.classList.add('active');
-
-      const targetTab = btn.getAttribute('data-target');
-      activeTab = targetTab;
-
-      if (targetTab === 'all') {
-        if (cardTransactions) cardTransactions.style.display = 'block';
-        if (cardDoctor) cardDoctor.style.display = 'block';
-        if (cardPrakruti) cardPrakruti.style.display = 'block';
-        if (cardProgramme) cardProgramme.style.display = 'block';
-      } else if (targetTab === 'table-transactions') {
-        if (cardTransactions) cardTransactions.style.display = 'block';
-        if (cardDoctor) cardDoctor.style.display = 'none';
-        if (cardPrakruti) cardPrakruti.style.display = 'none';
-        if (cardProgramme) cardProgramme.style.display = 'none';
-      } else if (targetTab === 'table-doctor') {
-        if (cardTransactions) cardTransactions.style.display = 'none';
-        if (cardDoctor) cardDoctor.style.display = 'block';
-        if (cardPrakruti) cardPrakruti.style.display = 'none';
-        if (cardProgramme) cardProgramme.style.display = 'none';
-      } else if (targetTab === 'table-prakruti') {
-        if (cardTransactions) cardTransactions.style.display = 'none';
-        if (cardDoctor) cardDoctor.style.display = 'none';
-        if (cardPrakruti) cardPrakruti.style.display = 'block';
-        if (cardProgramme) cardProgramme.style.display = 'none';
-      } else if (targetTab === 'table-programme') {
-        if (cardTransactions) cardTransactions.style.display = 'none';
-        if (cardDoctor) cardDoctor.style.display = 'none';
-        if (cardPrakruti) cardPrakruti.style.display = 'none';
-        if (cardProgramme) cardProgramme.style.display = 'block';
-      }
     });
   });
 
