@@ -9,6 +9,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
   // Global State
   let rawData = {
+    transactions: [],
     doctor_pricing: [],
     prakruti_analysis: [],
     programme_pricing: [],
@@ -16,7 +17,7 @@ document.addEventListener('DOMContentLoaded', () => {
     summary: {}
   };
 
-  let activeTab = 'all'; // 'all', 'table-doctor', 'table-prakruti', 'table-programme'
+  let activeTab = 'all'; // 'all', 'table-transactions', 'table-doctor', 'table-prakruti', 'table-programme'
   let currentSearch = '';
   let selectedDoctor = 'all';
   let selectedCity = 'all';
@@ -77,6 +78,8 @@ document.addEventListener('DOMContentLoaded', () => {
   }
 
   // Table Body Elements
+  const transactionsTableBody = document.getElementById('transactionsTableBody');
+  const transactionsTableFoot = document.getElementById('transactionsTableFoot');
   const doctorTableBody = document.getElementById('doctorTableBody');
   const doctorTableFoot = document.getElementById('doctorTableFoot');
   const prakrutiTableBody = document.getElementById('prakrutiTableBody');
@@ -84,9 +87,27 @@ document.addEventListener('DOMContentLoaded', () => {
   const programmeTableFoot = document.getElementById('programmeTableFoot');
 
   // Table Card Wrappers
+  const cardTransactions = document.getElementById('cardTransactions');
   const cardDoctor = document.getElementById('cardDoctorPricing');
   const cardPrakruti = document.getElementById('cardPrakrutiAnalysis');
   const cardProgramme = document.getElementById('cardProgrammePricing');
+
+  // Receipt Modal Elements
+  const receiptModal = document.getElementById('receiptModal');
+  const closeReceiptModalBtn = document.getElementById('closeReceiptModalBtn');
+  const btnPrintReceipt = document.getElementById('btnPrintReceipt');
+  const receiptBilledName = document.getElementById('receiptBilledName');
+  const receiptBilledGender = document.getElementById('receiptBilledGender');
+  const receiptBilledAge = document.getElementById('receiptBilledAge');
+  const receiptNumber = document.getElementById('receiptNumber');
+  const receiptOrderId = document.getElementById('receiptOrderId');
+  const receiptInvoiceDate = document.getElementById('receiptInvoiceDate');
+  const receiptVisitDate = document.getElementById('receiptVisitDate');
+  const receiptItemsTableBody = document.getElementById('receiptItemsTableBody');
+  const receiptSubtotal = document.getElementById('receiptSubtotal');
+  const receiptDiscount = document.getElementById('receiptDiscount');
+  const receiptGrandTotal = document.getElementById('receiptGrandTotal');
+  const receiptAmountWords = document.getElementById('receiptAmountWords');
 
   // Format Currency (INR)
   function formatINR(val) {
@@ -140,38 +161,56 @@ document.addEventListener('DOMContentLoaded', () => {
   // Fallback Data Generator
   function useFallbackData() {
     rawData = {
+      transactions: [
+        {
+          no: 1, id: 1, order_id: 'CF_172992001_01', cf_payment_id: 'CFPAY_908121', service_type: 'package',
+          item_title: 'Gut Reset Workshop', patient_name: 'Rahul Sharma', patient_email: 'rahulsharma@gmail.com',
+          patient_phone: '9876543210', patient_gender: 'Male', patient_age: '34 years', amount: 5000.00,
+          payment_method: 'Cashfree', payment_status: 'Success', transaction_date: '2026-10-26',
+          invoice_date: '26 Oct 2026', visit_date: '26 Oct 2026 10:30 AM', receipt_no: 'CF-RCP-0001',
+          subtotal: '₹5,000.00', discount: '₹0', grand_total: '₹5,000.00', amount_words: 'Five Thousand Rupees Only',
+          items: [{ s_no: '01', service: 'Gut Reset Workshop', qty: '01', amount: '₹5,000.00', discount: '0', total: '₹5,000.00' }]
+        },
+        {
+          no: 2, id: 2, order_id: 'CF_172983402_02', cf_payment_id: 'CFPAY_908122', service_type: 'package',
+          item_title: 'Reset Your Hormones', patient_name: 'Pooja Deshmukh', patient_email: 'poojad@gmail.com',
+          patient_phone: '9812345678', patient_gender: 'Female', patient_age: '28 years', amount: 7500.00,
+          payment_method: 'Cashfree', payment_status: 'Success', transaction_date: '2026-10-25',
+          invoice_date: '25 Oct 2026', visit_date: '25 Oct 2026 11:15 AM', receipt_no: 'CF-RCP-0002',
+          subtotal: '₹7,500.00', discount: '₹0', grand_total: '₹7,500.00', amount_words: 'Seven Thousand Five Hundred Rupees Only',
+          items: [{ s_no: '01', service: 'Reset Your Hormones', qty: '01', amount: '₹7,500.00', discount: '0', total: '₹7,500.00' }]
+        },
+        {
+          no: 3, id: 3, order_id: 'CF_172974803_03', cf_payment_id: 'CFPAY_908123', service_type: 'consultation',
+          item_title: 'Ayurvedic Consultation - Dr. Rohit Mehra', patient_name: 'Vikram Malhotra', patient_email: 'vikram.m@gmail.com',
+          patient_phone: '9823456781', patient_gender: 'Male', patient_age: '42 years', amount: 500.00,
+          payment_method: 'Cashfree', payment_status: 'Success', transaction_date: '2026-10-24',
+          invoice_date: '24 Oct 2026', visit_date: '24 Oct 2026 04:00 PM', receipt_no: 'CF-RCP-0003',
+          subtotal: '₹500.00', discount: '₹0', grand_total: '₹500.00', amount_words: 'Five Hundred Rupees Only',
+          items: [{ s_no: '01', service: 'Ayurvedic Consultation - Dr. Rohit Mehra', qty: '01', amount: '₹500.00', discount: '0', total: '₹500.00' }]
+        }
+      ],
       doctor_pricing: [
-        { no: 1, doctor_name: 'Dr. Nidhi Jha', consultant_number: 28, package_number: 10, consultant_amount: 16800, package_amount: 50000, total_amount: 66800 },
-        { no: 2, doctor_name: 'Dr. Rohit Mehra', consultant_number: 22, package_number: 12, consultant_amount: 15400, package_amount: 54000, total_amount: 69400 },
-        { no: 3, doctor_name: 'Dr. Priya Patel', consultant_number: 31, package_number: 14, consultant_amount: 21700, package_amount: 105000, total_amount: 126700 },
-        { no: 4, doctor_name: 'Dr. Ankit Verma', consultant_number: 19, package_number: 9, consultant_amount: 15200, package_amount: 81000, total_amount: 96200 },
-        { no: 5, doctor_name: 'Dr. Sneha Kulkarni', consultant_number: 14, package_number: 6, consultant_amount: 9800, package_amount: 36000, total_amount: 45800 },
-        { no: 6, doctor_name: 'Dr. Rajesh Sharma', consultant_number: 18, package_number: 8, consultant_amount: 12600, package_amount: 48000, total_amount: 60600 },
-        { no: 7, doctor_name: 'Dr. Meenakshi Sundaram', consultant_number: 24, package_number: 11, consultant_amount: 16800, package_amount: 66000, total_amount: 82800 }
+        { no: 1, doctor_name: 'Dr. Nidhi Jha', consultant_number: 18, package_number: 10, consultant_amount: 4000, package_amount: 20000, total_amount: 24000 },
+        { no: 2, doctor_name: 'Dr. Rohit Mehra', consultant_number: 14, package_number: 12, consultant_amount: 3000, package_amount: 21600, total_amount: 24600 },
+        { no: 3, doctor_name: 'Dr. Priya Patel', consultant_number: 20, package_number: 14, consultant_amount: 5000, package_amount: 42000, total_amount: 47000 },
+        { no: 4, doctor_name: 'Dr. Ankit Verma', consultant_number: 12, package_number: 9, consultant_amount: 2500, package_amount: 32400, total_amount: 34900 },
+        { no: 5, doctor_name: 'Dr. Sneha Kulkarni', consultant_number: 10, package_number: 6, consultant_amount: 3000, package_amount: 14400, total_amount: 17400 }
       ],
       prakruti_analysis: [
         { no: 1, name: 'Rahul Sharma', age: 34, number: '9876543210', city: 'Mumbai', prakruti_analysis: 'Vata-Pitta', health_concern: 'Chronic Stress & Insomnia', booked_appointment_date: '2026-10-26', doctor_name: 'Dr. Nidhi Jha' },
         { no: 2, name: 'Pooja Deshmukh', age: 28, number: '9812345678', city: 'Pune', prakruti_analysis: 'Pitta-Kapha', health_concern: 'Hormonal Imbalance & PCOS', booked_appointment_date: '2026-10-25', doctor_name: 'Dr. Priya Patel' },
         { no: 3, name: 'Vikram Malhotra', age: 42, number: '9823456781', city: 'Bangalore', prakruti_analysis: 'Vata-Kapha', health_concern: 'Gut Dysbiosis & Acidity', booked_appointment_date: '2026-10-24', doctor_name: 'Dr. Rohit Mehra' },
-        { no: 4, name: 'Ananya Sengupta', age: 29, number: '9834567892', city: 'Delhi', prakruti_analysis: 'Pittaj Prakruti', health_concern: 'Metabolic Slowdown & Fatigue', booked_appointment_date: '2026-10-24', doctor_name: 'Dr. Ankit Verma' },
-        { no: 5, name: 'Suresh Iyer', age: 50, number: '9845678903', city: 'Chennai', prakruti_analysis: 'Kaphaj Prakruti', health_concern: 'Joint Stiffness & Pain Rehab', booked_appointment_date: '2026-10-23', doctor_name: 'Dr. Rohit Mehra' },
-        { no: 6, name: 'Meera Nair', age: 35, number: '9856789014', city: 'Hyderabad', prakruti_analysis: 'Vataj Prakruti', health_concern: 'Migraine & Cervical Tension', booked_appointment_date: '2026-10-22', doctor_name: 'Dr. Sneha Kulkarni' },
-        { no: 7, name: 'Arun Patel', age: 39, number: '9867890125', city: 'Ahmedabad', prakruti_analysis: 'Tridoshic (Sama)', health_concern: 'Panchakarma Detox & Agni Reset', booked_appointment_date: '2026-10-21', doctor_name: 'Dr. Nidhi Jha' },
-        { no: 8, name: 'Divya Saxena', age: 31, number: '9878901236', city: 'Delhi', prakruti_analysis: 'Pitta-Kapha', health_concern: 'Acne & Skin Inflammation', booked_appointment_date: '2026-10-20', doctor_name: 'Dr. Priya Patel' },
-        { no: 9, name: 'Rohan Joshi', age: 45, number: '9889012347', city: 'Pune', prakruti_analysis: 'Vata-Pitta', health_concern: 'Hypertension & Sleep Quality', booked_appointment_date: '2026-10-19', doctor_name: 'Dr. Ankit Verma' },
-        { no: 10, name: 'Kavita Menon', age: 38, number: '9890123458', city: 'Bangalore', prakruti_analysis: 'Kaphaj Prakruti', health_concern: 'Thyroid & Weight Management', booked_appointment_date: '2026-10-18', doctor_name: 'Dr. Nidhi Jha' }
+        { no: 4, name: 'Ananya Sengupta', age: 29, number: '9834567892', city: 'Delhi', prakruti_analysis: 'Pittaj Prakruti', health_concern: 'Metabolic Slowdown & Fatigue', booked_appointment_date: '2026-10-24', doctor_name: 'Dr. Ankit Verma' }
       ],
       programme_pricing: [
-        { no: 1, programme: 'Gut Reset Workshop', amount: 5000.00, city: 'Mumbai', enrollment_date: '2026-10-10', enrollments: 10, total_amount: 50000.00 },
-        { no: 2, programme: 'Reset Your Hormones', amount: 7500.00, city: 'Pune', enrollment_date: '2026-10-05', enrollments: 14, total_amount: 105000.00 },
-        { no: 3, programme: 'Stresscare & Sleep Optimization', amount: 4500.00, city: 'Bangalore', enrollment_date: '2026-09-28', enrollments: 12, total_amount: 54000.00 },
-        { no: 4, programme: 'Work On Metabolism & Weight Rehab', amount: 9000.00, city: 'Delhi', enrollment_date: '2026-09-20', enrollments: 9, total_amount: 81000.00 },
-        { no: 5, programme: 'Panchakarma Detox 14-Day Protocol', amount: 12000.00, city: 'Hyderabad', enrollment_date: '2026-10-15', enrollments: 8, total_amount: 96000.00 },
-        { no: 6, programme: 'Spine Care & Posture Rehab', amount: 6000.00, city: 'Chennai', enrollment_date: '2026-10-12', enrollments: 11, total_amount: 66000.00 },
-        { no: 7, programme: 'Ayurvedic Anti-Aging & Rasayana', amount: 8500.00, city: 'Ahmedabad', enrollment_date: '2026-10-08', enrollments: 7, total_amount: 59500.00 }
+        { no: 1, programme: 'Gut Reset Workshop', amount: 5000.00, doctor_margin: 2000.00, company_margin: 3000.00, city: 'Mumbai', enrollment_date: '2026-10-10', enrollments: 10, total_amount: 50000.00 },
+        { no: 2, programme: 'Reset Your Hormones', amount: 7500.00, doctor_margin: 3000.00, company_margin: 4500.00, city: 'Pune', enrollment_date: '2026-10-05', enrollments: 14, total_amount: 105000.00 },
+        { no: 3, programme: 'Stresscare & Sleep Optimization', amount: 4500.00, doctor_margin: 1800.00, company_margin: 2700.00, city: 'Bangalore', enrollment_date: '2026-09-28', enrollments: 12, total_amount: 54000.00 },
+        { no: 4, programme: 'Work On Metabolism & Weight Rehab', amount: 9000.00, doctor_margin: 3600.00, company_margin: 5400.00, city: 'Delhi', enrollment_date: '2026-09-20', enrollments: 9, total_amount: 81000.00 }
       ],
       filters: {
-        doctors: ['Dr. Nidhi Jha', 'Dr. Rohit Mehra', 'Dr. Priya Patel', 'Dr. Ankit Verma', 'Dr. Sneha Kulkarni', 'Dr. Rajesh Sharma', 'Dr. Meenakshi Sundaram'],
+        doctors: ['Dr. Nidhi Jha', 'Dr. Rohit Mehra', 'Dr. Priya Patel', 'Dr. Ankit Verma', 'Dr. Sneha Kulkarni'],
         cities: ['Mumbai', 'Pune', 'Bangalore', 'Delhi', 'Hyderabad', 'Chennai', 'Ahmedabad']
       }
     };
@@ -214,13 +253,15 @@ document.addEventListener('DOMContentLoaded', () => {
         </td>
       </tr>
     `;
+    if (transactionsTableBody) transactionsTableBody.innerHTML = spinnerRow(9);
     if (doctorTableBody) doctorTableBody.innerHTML = spinnerRow(7);
     if (prakrutiTableBody) prakrutiTableBody.innerHTML = spinnerRow(8);
-    if (programmeTableBody) programmeTableBody.innerHTML = spinnerRow(6);
+    if (programmeTableBody) programmeTableBody.innerHTML = spinnerRow(7);
   }
 
   // Filter client-side based on search and dropdown selections
   function getFilteredData() {
+    let txns = [...(rawData.transactions || [])];
     let docs = [...(rawData.doctor_pricing || [])];
     let prak = [...(rawData.prakruti_analysis || [])];
     let prog = [...(rawData.programme_pricing || [])];
@@ -228,6 +269,14 @@ document.addEventListener('DOMContentLoaded', () => {
     const q = currentSearch.toLowerCase().trim();
 
     if (q) {
+      txns = txns.filter(t =>
+        (t.order_id || '').toLowerCase().includes(q) ||
+        (t.patient_name || '').toLowerCase().includes(q) ||
+        (t.patient_phone || '').toLowerCase().includes(q) ||
+        (t.item_title || '').toLowerCase().includes(q) ||
+        (t.payment_status || '').toLowerCase().includes(q) ||
+        (t.receipt_no || '').toLowerCase().includes(q)
+      );
       docs = docs.filter(d => (d.doctor_name || '').toLowerCase().includes(q));
       prak = prak.filter(p => 
         (p.name || '').toLowerCase().includes(q) ||
@@ -253,32 +302,187 @@ document.addEventListener('DOMContentLoaded', () => {
     }
 
     if (fromDate) {
+      txns = txns.filter(t => (t.transaction_date || '') >= fromDate);
       prak = prak.filter(p => (p.booked_appointment_date || '') >= fromDate);
       prog = prog.filter(pr => (pr.enrollment_date || '') >= fromDate);
     }
 
     if (toDate) {
+      txns = txns.filter(t => (t.transaction_date || '') <= toDate);
       prak = prak.filter(p => (p.booked_appointment_date || '') <= toDate);
       prog = prog.filter(pr => (pr.enrollment_date || '') <= toDate);
     }
 
     // Re-index row numbers
+    txns.forEach((item, idx) => item.display_no = idx + 1);
     docs.forEach((item, idx) => item.display_no = idx + 1);
     prak.forEach((item, idx) => item.display_no = idx + 1);
     prog.forEach((item, idx) => item.display_no = idx + 1);
 
-    return { docs, prak, prog };
+    return { txns, docs, prak, prog };
   }
 
   // Render All Tables and Update KPIs
   function renderAll() {
-    const { docs, prak, prog } = getFilteredData();
+    const { txns, docs, prak, prog } = getFilteredData();
 
+    renderTransactionsTable(txns);
     renderDoctorTable(docs);
     renderPrakrutiTable(prak);
     renderProgrammeTable(prog);
     updateKPIs(docs, prak, prog);
-    updateTabCounts(docs.length, prak.length, prog.length);
+    updateTabCounts(txns.length, docs.length, prak.length, prog.length);
+  }
+
+  // Render Table 1: Cashfree Transactions & Receipts
+  function renderTransactionsTable(items) {
+    if (!transactionsTableBody) return;
+
+    if (items.length === 0) {
+      transactionsTableBody.innerHTML = `
+        <tr>
+          <td colspan="9" class="table-empty-state">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <circle cx="12" cy="12" r="10"></circle>
+              <line x1="8" y1="12" x2="16" y2="12"></line>
+            </svg>
+            <p>No Cashfree transactions found matching the active filters.</p>
+          </td>
+        </tr>
+      `;
+      if (transactionsTableFoot) transactionsTableFoot.innerHTML = '';
+      return;
+    }
+
+    let totalSuccessAmount = 0;
+
+    const rowsHtml = items.map((t, idx) => {
+      const statusLower = (t.payment_status || 'Pending').toLowerCase();
+      if (statusLower === 'success') {
+        totalSuccessAmount += Number(t.amount) || 0;
+      }
+
+      return `
+        <tr>
+          <td class="col-index">${t.display_no || t.no}</td>
+          <td style="font-family: monospace; font-size: 0.85rem; font-weight: 600; color: #334155;">${escapeHtml(t.order_id)}</td>
+          <td style="font-weight: 500; color: #334155;">${formatDateDisplay(t.transaction_date)}</td>
+          <td style="font-weight: 600; color: #1e293b;">${escapeHtml(t.patient_name || 'Patient')}</td>
+          <td style="font-family: monospace; font-size: 0.88rem;">${escapeHtml(t.patient_phone || '-')}</td>
+          <td>
+            <span style="font-weight: 500; color: #1e293b;">${escapeHtml(t.item_title || '-')}</span>
+            <span class="service-type-tag">${escapeHtml(t.service_type || 'package')}</span>
+          </td>
+          <td class="td-amount highlight">${formatINR(t.amount)}</td>
+          <td><span class="txn-status-badge ${escapeHtml(statusLower)}">${escapeHtml(t.payment_status || 'Pending')}</span></td>
+          <td>
+            <button type="button" class="btn-download-receipt" data-txn-index="${idx}" title="View & Download Receipt">
+              <span>View Receipt</span>
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path>
+                <circle cx="12" cy="12" r="3"></circle>
+              </svg>
+            </button>
+          </td>
+        </tr>
+      `;
+    }).join('');
+
+    transactionsTableBody.innerHTML = rowsHtml;
+
+    if (transactionsTableFoot) {
+      transactionsTableFoot.innerHTML = `
+        <tr>
+          <td class="col-index total-label" colspan="6">Total Successful Cashfree Volume</td>
+          <td class="td-amount highlight" style="font-size: 1.05rem;">${formatINR(totalSuccessAmount)}</td>
+          <td colspan="2"></td>
+        </tr>
+      `;
+    }
+
+    // Bind Receipt Modal buttons
+    const receiptBtns = transactionsTableBody.querySelectorAll('.btn-download-receipt');
+    receiptBtns.forEach(btn => {
+      btn.addEventListener('click', () => {
+        const idx = parseInt(btn.getAttribute('data-txn-index'), 10);
+        if (!isNaN(idx) && items[idx]) {
+          openReceiptModal(items[idx]);
+        }
+      });
+    });
+  }
+
+  function openReceiptModal(txn) {
+    if (!receiptModal || !txn) return;
+    const amtFormatted = formatINR(txn.amount);
+    if (receiptBilledName) receiptBilledName.textContent = txn.patient_name || '--';
+    if (receiptBilledGender) receiptBilledGender.textContent = txn.patient_gender || '--';
+    if (receiptBilledAge) receiptBilledAge.textContent = txn.patient_age || '--';
+    if (receiptNumber) receiptNumber.textContent = txn.receipt_no || '--';
+    if (receiptOrderId) receiptOrderId.textContent = txn.order_id || '--';
+    if (receiptInvoiceDate) receiptInvoiceDate.textContent = txn.invoice_date || formatDateDisplay(txn.transaction_date);
+    if (receiptVisitDate) receiptVisitDate.textContent = txn.visit_date || formatDateDisplay(txn.transaction_date);
+    if (receiptSubtotal) receiptSubtotal.textContent = txn.subtotal || amtFormatted;
+    if (receiptDiscount) receiptDiscount.textContent = txn.discount || '₹0';
+    if (receiptGrandTotal) receiptGrandTotal.textContent = txn.grand_total || amtFormatted;
+    if (receiptAmountWords) receiptAmountWords.textContent = txn.amount_words || '--';
+
+    const itemsList = Array.isArray(txn.items) && txn.items.length > 0
+      ? txn.items
+      : [{ s_no: '01', service: txn.item_title || 'Ayurveda Service', qty: '01', amount: amtFormatted, discount: '0', total: amtFormatted }];
+
+    if (receiptItemsTableBody) {
+      receiptItemsTableBody.innerHTML = itemsList.map(item => `
+        <tr>
+          <td>${escapeHtml(item.s_no)}</td>
+          <td>${escapeHtml(item.service)}</td>
+          <td>${escapeHtml(item.qty)}</td>
+          <td>${escapeHtml(item.amount)}</td>
+          <td>${escapeHtml(item.discount)}</td>
+          <td><strong>${escapeHtml(item.total)}</strong></td>
+        </tr>
+      `).join('');
+    }
+
+    receiptModal.classList.add('active');
+    receiptModal.setAttribute('aria-hidden', 'false');
+    document.body.style.overflow = 'hidden';
+  }
+
+  function closeReceiptModal() {
+    if (!receiptModal) return;
+    receiptModal.classList.remove('active');
+    receiptModal.setAttribute('aria-hidden', 'true');
+    document.body.style.overflow = '';
+  }
+
+  if (closeReceiptModalBtn) {
+    closeReceiptModalBtn.addEventListener('click', closeReceiptModal);
+  }
+  if (receiptModal) {
+    receiptModal.addEventListener('click', (e) => {
+      if (e.target === receiptModal) closeReceiptModal();
+    });
+  }
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape' && receiptModal && receiptModal.classList.contains('active')) {
+      closeReceiptModal();
+    }
+  });
+  if (btnPrintReceipt) {
+    btnPrintReceipt.addEventListener('click', () => {
+      const origTitle = document.title;
+      const rNo = receiptNumber ? receiptNumber.textContent.trim() : '';
+      if (rNo && rNo !== '--') {
+        document.title = `Receipt_${rNo}`;
+      }
+      document.body.classList.add('printing-active-receipt');
+      window.print();
+      setTimeout(() => {
+        document.title = origTitle;
+        document.body.classList.remove('printing-active-receipt');
+      }, 1000);
+    });
   }
 
   // Render Table 1: Doctor Pricing
@@ -386,14 +590,14 @@ document.addEventListener('DOMContentLoaded', () => {
     prakrutiTableBody.innerHTML = rowsHtml;
   }
 
-  // Render Table 3: Programme Pricing
+  // Render Table 4: Programme Pricing
   function renderProgrammeTable(items) {
     if (!programmeTableBody) return;
 
     if (items.length === 0) {
       programmeTableBody.innerHTML = `
         <tr>
-          <td colspan="6" class="table-empty-state">
+          <td colspan="7" class="table-empty-state">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
               <circle cx="12" cy="12" r="10"></circle>
               <line x1="8" y1="12" x2="16" y2="12"></line>
@@ -410,12 +614,15 @@ document.addEventListener('DOMContentLoaded', () => {
 
     const rowsHtml = items.map(pr => {
       grandProgrammeTotal += Number(pr.total_amount) || 0;
+      const docMargin = pr.doctor_margin !== undefined ? Number(pr.doctor_margin) : (Number(pr.amount) || 0) * 0.40;
+      const compMargin = pr.company_margin !== undefined ? Number(pr.company_margin) : (Number(pr.amount) || 0) * 0.60;
 
       return `
         <tr>
           <td class="col-index">${pr.display_no || pr.no}</td>
           <td style="font-weight: 600; color: #1e293b;">${escapeHtml(pr.programme)}</td>
-          <td class="td-amount">${formatINR(pr.amount)}</td>
+          <td class="td-amount">${formatINR(docMargin)}</td>
+          <td class="td-amount">${formatINR(compMargin)}</td>
           <td><span class="city-badge">${escapeHtml(pr.city || 'Mumbai')}</span></td>
           <td style="font-weight: 500; color: #334155;">${formatDateDisplay(pr.enrollment_date)}</td>
           <td class="td-amount highlight">${formatINR(pr.total_amount)}</td>
@@ -428,7 +635,7 @@ document.addEventListener('DOMContentLoaded', () => {
     if (programmeTableFoot) {
       programmeTableFoot.innerHTML = `
         <tr>
-          <td class="col-index total-label" colspan="5">Total Programme Volume</td>
+          <td class="col-index total-label" colspan="6">Total Programme Volume</td>
           <td class="td-amount highlight" style="font-size: 1.05rem;">${formatINR(grandProgrammeTotal)}</td>
         </tr>
       `;
@@ -447,13 +654,15 @@ document.addEventListener('DOMContentLoaded', () => {
   }
 
   // Update tab counts
-  function updateTabCounts(docCount, prakCount, progCount) {
+  function updateTabCounts(txnCount, docCount, prakCount, progCount) {
     const badgeAll = document.getElementById('badgeCountAll');
+    const badgeTxn = document.getElementById('badgeCountTransactions');
     const badgeDoc = document.getElementById('badgeCountDoctor');
     const badgePrak = document.getElementById('badgeCountPrakruti');
     const badgeProg = document.getElementById('badgeCountProgramme');
 
-    if (badgeAll) badgeAll.textContent = docCount + prakCount + progCount;
+    if (badgeAll) badgeAll.textContent = txnCount + docCount + prakCount + progCount;
+    if (badgeTxn) badgeTxn.textContent = txnCount;
     if (badgeDoc) badgeDoc.textContent = docCount;
     if (badgePrak) badgePrak.textContent = prakCount;
     if (badgeProg) badgeProg.textContent = progCount;
@@ -597,18 +806,27 @@ document.addEventListener('DOMContentLoaded', () => {
       activeTab = targetTab;
 
       if (targetTab === 'all') {
+        if (cardTransactions) cardTransactions.style.display = 'block';
         if (cardDoctor) cardDoctor.style.display = 'block';
         if (cardPrakruti) cardPrakruti.style.display = 'block';
         if (cardProgramme) cardProgramme.style.display = 'block';
+      } else if (targetTab === 'table-transactions') {
+        if (cardTransactions) cardTransactions.style.display = 'block';
+        if (cardDoctor) cardDoctor.style.display = 'none';
+        if (cardPrakruti) cardPrakruti.style.display = 'none';
+        if (cardProgramme) cardProgramme.style.display = 'none';
       } else if (targetTab === 'table-doctor') {
+        if (cardTransactions) cardTransactions.style.display = 'none';
         if (cardDoctor) cardDoctor.style.display = 'block';
         if (cardPrakruti) cardPrakruti.style.display = 'none';
         if (cardProgramme) cardProgramme.style.display = 'none';
       } else if (targetTab === 'table-prakruti') {
+        if (cardTransactions) cardTransactions.style.display = 'none';
         if (cardDoctor) cardDoctor.style.display = 'none';
         if (cardPrakruti) cardPrakruti.style.display = 'block';
         if (cardProgramme) cardProgramme.style.display = 'none';
       } else if (targetTab === 'table-programme') {
+        if (cardTransactions) cardTransactions.style.display = 'none';
         if (cardDoctor) cardDoctor.style.display = 'none';
         if (cardPrakruti) cardPrakruti.style.display = 'none';
         if (cardProgramme) cardProgramme.style.display = 'block';
@@ -621,10 +839,14 @@ document.addEventListener('DOMContentLoaded', () => {
   // ==========================================================================
 
   // Attach individual table export buttons
+  const exportBtnTransactions = document.getElementById('exportTransactionsBtn');
   const exportBtnDoctor = document.getElementById('exportDoctorBtn');
   const exportBtnPrakruti = document.getElementById('exportPrakrutiBtn');
   const exportBtnProgramme = document.getElementById('exportProgrammeBtn');
 
+  if (exportBtnTransactions) {
+    exportBtnTransactions.addEventListener('click', () => exportSingleTable('transactions'));
+  }
   if (exportBtnDoctor) {
     exportBtnDoctor.addEventListener('click', () => exportSingleTable('doctor'));
   }
@@ -635,16 +857,30 @@ document.addEventListener('DOMContentLoaded', () => {
     exportBtnProgramme.addEventListener('click', () => exportSingleTable('programme'));
   }
 
-  // Master Export: Downloads all 3 tables as multiple worksheets in one Excel workbook
+  // Master Export: Downloads all 4 tables as multiple worksheets in one Excel workbook
   if (exportAllMasterBtn) {
     exportAllMasterBtn.addEventListener('click', () => exportAllTables());
   }
 
   function exportSingleTable(type) {
-    const { docs, prak, prog } = getFilteredData();
+    const { txns, docs, prak, prog } = getFilteredData();
     const isXlsxAvailable = typeof XLSX !== 'undefined';
 
-    if (type === 'doctor') {
+    if (type === 'transactions') {
+      const exportRows = txns.map(t => ({
+        'No.': t.display_no || t.no,
+        'Order / Txn ID': t.order_id,
+        'Receipt No': t.receipt_no,
+        'Date': t.transaction_date,
+        'Patient Name': t.patient_name,
+        'Phone': t.patient_phone,
+        'Service / Programme': t.item_title,
+        'Service Type': t.service_type,
+        'Amount': t.amount,
+        'Status': t.payment_status
+      }));
+      downloadData(exportRows, 'Cashfree_Transactions', 'Transactions', isXlsxAvailable);
+    } else if (type === 'doctor') {
       const exportRows = docs.map(d => ({
         'No.': d.display_no || d.no,
         'Doctor Name': d.doctor_name,
@@ -671,7 +907,8 @@ document.addEventListener('DOMContentLoaded', () => {
       const exportRows = prog.map(pr => ({
         'No.': pr.display_no || pr.no,
         'Programme': pr.programme,
-        'Amount': pr.amount,
+        'Doctor Margin (40%)': pr.doctor_margin !== undefined ? pr.doctor_margin : (Number(pr.amount) || 0) * 0.40,
+        'Company Margin (60%)': pr.company_margin !== undefined ? pr.company_margin : (Number(pr.amount) || 0) * 0.60,
         'City': pr.city,
         'Enrollment date': pr.enrollment_date,
         'Total Amount': pr.total_amount
@@ -681,8 +918,21 @@ document.addEventListener('DOMContentLoaded', () => {
   }
 
   function exportAllTables() {
-    const { docs, prak, prog } = getFilteredData();
+    const { txns, docs, prak, prog } = getFilteredData();
     const isXlsxAvailable = typeof XLSX !== 'undefined';
+
+    const txnRows = txns.map(t => ({
+      'No.': t.display_no || t.no,
+      'Order / Txn ID': t.order_id,
+      'Receipt No': t.receipt_no,
+      'Date': t.transaction_date,
+      'Patient Name': t.patient_name,
+      'Phone': t.patient_phone,
+      'Service / Programme': t.item_title,
+      'Service Type': t.service_type,
+      'Amount': t.amount,
+      'Status': t.payment_status
+    }));
 
     const doctorRows = docs.map(d => ({
       'No.': d.display_no || d.no,
@@ -708,7 +958,8 @@ document.addEventListener('DOMContentLoaded', () => {
     const programmeRows = prog.map(pr => ({
       'No.': pr.display_no || pr.no,
       'Programme': pr.programme,
-      'Amount': pr.amount,
+      'Doctor Margin (40%)': pr.doctor_margin !== undefined ? pr.doctor_margin : (Number(pr.amount) || 0) * 0.40,
+      'Company Margin (60%)': pr.company_margin !== undefined ? pr.company_margin : (Number(pr.amount) || 0) * 0.60,
       'City': pr.city,
       'Enrollment date': pr.enrollment_date,
       'Total Amount': pr.total_amount
@@ -717,10 +968,12 @@ document.addEventListener('DOMContentLoaded', () => {
     if (isXlsxAvailable) {
       const wb = XLSX.utils.book_new();
 
+      const wsTxn = XLSX.utils.json_to_sheet(txnRows);
       const wsDoctor = XLSX.utils.json_to_sheet(doctorRows);
       const wsPrakruti = XLSX.utils.json_to_sheet(prakrutiRows);
       const wsProgramme = XLSX.utils.json_to_sheet(programmeRows);
 
+      XLSX.utils.book_append_sheet(wb, wsTxn, 'Transactions');
       XLSX.utils.book_append_sheet(wb, wsDoctor, 'Doctor Pricing');
       XLSX.utils.book_append_sheet(wb, wsPrakruti, 'Prakruti Consultations');
       XLSX.utils.book_append_sheet(wb, wsProgramme, 'Programme Pricing');
@@ -728,9 +981,10 @@ document.addEventListener('DOMContentLoaded', () => {
       XLSX.writeFile(wb, `Price_Calculator_All_Tables_${new Date().toISOString().split('T')[0]}.xlsx`);
     } else {
       // Fallback CSV download for each table
-      downloadCSV(doctorRows, 'Doctor_Price_Calculator.csv');
-      setTimeout(() => downloadCSV(prakrutiRows, 'Prakruti_Consultation_Bookings.csv'), 300);
-      setTimeout(() => downloadCSV(programmeRows, 'Programme_Price_Calculator.csv'), 600);
+      downloadCSV(txnRows, 'Cashfree_Transactions.csv');
+      setTimeout(() => downloadCSV(doctorRows, 'Doctor_Price_Calculator.csv'), 250);
+      setTimeout(() => downloadCSV(prakrutiRows, 'Prakruti_Consultation_Bookings.csv'), 500);
+      setTimeout(() => downloadCSV(programmeRows, 'Programme_Price_Calculator.csv'), 750);
     }
   }
 

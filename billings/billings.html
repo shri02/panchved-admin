@@ -478,6 +478,10 @@
               <span>All Tables (Overview)</span>
               <span class="tab-badge" id="badgeCountAll">0</span>
             </button>
+            <button class="view-tab-btn" data-target="table-transactions">
+              <span>Transactions</span>
+              <span class="tab-badge" id="badgeCountTransactions">0</span>
+            </button>
             <button class="view-tab-btn" data-target="table-doctor">
               <span>Doctor Financial Summary</span>
               <span class="tab-badge" id="badgeCountDoctor">0</span>
@@ -491,6 +495,54 @@
               <span class="tab-badge" id="badgeCountProgramme">0</span>
             </button>
           </nav>
+
+          <!-- ============================================================= -->
+          <!-- TABLE 1: Cashfree Transactions & Receipts                     -->
+          <!-- ============================================================= -->
+          <section class="price-calculator-card" id="cardTransactions" aria-label="Cashfree Transactions Table">
+            <div class="pc-banner-header">
+              <div class="pc-banner-top-row">
+                <h2 class="pc-banner-title">TRANSACTIONS</h2>
+                <div class="pc-banner-actions">
+                  <button class="pc-btn-download-excel" id="exportTransactionsBtn" title="Download Cashfree Transactions Table as Excel (.xlsx)">
+                    <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2">
+                      <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+                      <polyline points="7 10 12 15 17 10"></polyline>
+                      <line x1="12" y1="15" x2="12" y2="3"></line>
+                    </svg>
+                    <span>Download Excel</span>
+                  </button>
+                </div>
+              </div>
+            </div>
+            <div class="pc-banner-subtitle-bar">
+              All Cashfree payment gateway transactions with itemized patient billing receipts
+            </div>
+
+            <div class="pc-table-wrapper">
+              <table class="pc-custom-table" id="tableTransactions">
+                <thead>
+                  <tr>
+                    <th class="col-index">No.</th>
+                    <th>Order / Txn ID</th>
+                    <th>Date</th>
+                    <th>Patient Name</th>
+                    <th>Phone</th>
+                    <th>Service / Programme</th>
+                    <th>Amount</th>
+                    <th>Status</th>
+                    <th>Receipt</th>
+                  </tr>
+                </thead>
+                <tbody id="transactionsTableBody">
+                  <!-- Populated dynamically via billings.js -->
+                </tbody>
+                <tfoot id="transactionsTableFoot">
+                  <!-- Total row -->
+                </tfoot>
+              </table>
+            </div>
+          </section>
 
           <!-- ============================================================= -->
           <!-- TABLE 1: Doctor Financial Summary (Price Calculator)         -->
@@ -611,7 +663,8 @@
                   <tr>
                     <th class="col-index">No.</th>
                     <th>Programme</th>
-                    <th>Amount</th>
+                    <th>Doctor Margin (40%)</th>
+                    <th>Company Margin (60%)</th>
                     <th>City</th>
                     <th>Enrollment date</th>
                     <th>Total Amount</th>
@@ -628,6 +681,112 @@
           </section>
         </div>
       </main>
+    </div>
+
+    <!-- ========================================================
+         MODAL: Invoice / Billing Receipt Sheet (Patient Billing Style)
+         ======================================================== -->
+    <div class="modal-backdrop" id="receiptModal" aria-hidden="true" role="dialog" aria-modal="true" aria-labelledby="receiptModalHeading">
+      <div class="receipt-modal-box">
+        <button type="button" class="modal-close-btn" id="closeReceiptModalBtn" aria-label="Close invoice receipt">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+            <line x1="18" y1="6" x2="6" y2="18"></line>
+            <line x1="6" y1="6" x2="18" y2="18"></line>
+          </svg>
+        </button>
+
+        <header class="receipt-top-header">
+          <div class="receipt-logo-block">
+            <img src="../assets/logo.svg" alt="Ocayur Logo" class="receipt-logo-img" />
+            <div class="receipt-business-address">
+              <p><strong>Ocayur Ayurveda Lifestyle</strong></p>
+              <p>Ocayur Health Center, Sector 62</p>
+              <p>+91 7896543210 &nbsp;|&nbsp; care@ocayur.com</p>
+            </div>
+          </div>
+
+          <div class="receipt-title-block">
+            <h2 class="receipt-main-title" id="receiptModalHeading">RECEIPT</h2>
+            <p class="receipt-date-stamp">Date: <strong id="receiptInvoiceDate">--</strong></p>
+          </div>
+        </header>
+
+        <div class="receipt-meta-grid">
+          <div class="receipt-billed-to">
+            <span class="billed-label">Billed To:</span>
+            <span class="billed-name" id="receiptBilledName">--</span>
+            <span id="receiptBilledGender">--</span>
+            <span id="receiptBilledAge">--</span>
+          </div>
+
+          <div class="receipt-invoice-details">
+            <div class="inv-row">
+              <span class="inv-label">Receipt No :</span>
+              <span class="inv-val" id="receiptNumber">--</span>
+            </div>
+            <div class="inv-row">
+              <span class="inv-label">Order ID :</span>
+              <span class="inv-val" id="receiptOrderId">--</span>
+            </div>
+            <div class="inv-row">
+              <span class="inv-label">Visit Date :</span>
+              <span class="inv-val" id="receiptVisitDate">--</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="receipt-table-wrapper">
+          <table class="receipt-items-table">
+            <thead>
+              <tr>
+                <th scope="col">S.NO</th>
+                <th scope="col">SERVICE</th>
+                <th scope="col">QTY</th>
+                <th scope="col">AMOUNT</th>
+                <th scope="col">DISCOUNT</th>
+                <th scope="col">TOTAL</th>
+              </tr>
+            </thead>
+            <tbody id="receiptItemsTableBody">
+            </tbody>
+          </table>
+        </div>
+
+        <div class="receipt-totals-section">
+          <div class="receipt-calc-row">
+            <span>Subtotal</span>
+            <span class="calc-val" id="receiptSubtotal">--</span>
+          </div>
+          <div class="receipt-calc-row">
+            <span>Discount</span>
+            <span class="calc-val" id="receiptDiscount">--</span>
+          </div>
+          <div class="receipt-total-highlight-bar">
+            <span>Total</span>
+            <span id="receiptGrandTotal">--</span>
+          </div>
+        </div>
+
+        <div class="receipt-words-row">
+          <span>Amount In Words: <strong id="receiptAmountWords">--</strong></span>
+        </div>
+
+        <footer class="receipt-footer-row">
+          <span>Thank you for the purchase. Paid via Cashfree.</span>
+          <span>+91 7896543210 &nbsp;|&nbsp; care@ocayur.com</span>
+        </footer>
+
+        <div class="prescription-actions-row">
+          <button type="button" class="btn-print-rx" id="btnPrintReceipt">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <polyline points="6 9 6 2 18 2 18 9"></polyline>
+              <path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"></path>
+              <rect x="6" y="14" width="12" height="8"></rect>
+            </svg>
+            <span>Print / Save PDF</span>
+          </button>
+        </div>
+      </div>
     </div>
 
     <!-- Page Specific Script -->
