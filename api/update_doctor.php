@@ -5,6 +5,16 @@
  * POST: /api/update_doctor.php
  */
 
+set_error_handler(function($errno, $errstr, $errfile, $errline) {
+    if (!(error_reporting() & $errno)) {
+        return false;
+    }
+    throw new \ErrorException($errstr, 0, $errno, $errfile, $errline);
+});
+
+mysqli_report(MYSQLI_REPORT_ERROR | MYSQLI_REPORT_STRICT);
+
+try {
 require_once __DIR__ . '/database.php';
 
 if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
@@ -92,6 +102,7 @@ $area = trim((string) ($data['area'] ?? $existing_doctor['area']));
 $registration_number = trim((string) ($data['registration_number'] ?? $data['registrationNumber'] ?? $data['regNumber'] ?? $existing_doctor['registration_number']));
 $hpr_registration_number = trim((string) ($data['hpr_registration_number'] ?? $data['hprNumber'] ?? $data['hprRegNumber'] ?? $existing_doctor['hpr_registration_number']));
 $about = isset($data['about']) ? trim((string)$data['about']) : (string)($existing_doctor['about'] ?? '');
+$allow_consultations = isset($data['allow_consultations']) ? ((int)$data['allow_consultations'] === 0 ? 0 : 1) : (isset($data['allowConsultations']) ? ((int)$data['allowConsultations'] === 0 ? 0 : 1) : (int)($existing_doctor['allow_consultations'] ?? 1));
 $referral_code = !empty($existing_doctor['referral_code']) ? $existing_doctor['referral_code'] : strtoupper(trim((string) ($data['referral_code'] ?? $data['referralCode'] ?? '')));
 $start_time_input = trim((string) ($data['start_time'] ?? $data['startTime'] ?? ($existing_doctor['start_time'] ?? '09:00:00')));
 $end_time_input = trim((string) ($data['end_time'] ?? $data['endTime'] ?? ($existing_doctor['end_time'] ?? '17:00:00')));
@@ -276,6 +287,12 @@ if ($about_col_res && mysqli_num_rows($about_col_res) > 0) {
     $has_about_col = true;
 }
 
+$has_allow_col = false;
+$allow_col_res = @mysqli_query($connection1, "SHOW COLUMNS FROM doctors LIKE 'allow_consultations'");
+if ($allow_col_res && mysqli_num_rows($allow_col_res) > 0) {
+    $has_allow_col = true;
+}
+
 $set_clauses = [
     'full_name = ?',
     'date_of_birth = ?',
@@ -311,6 +328,12 @@ $bind_values[] = $start_time;
 $set_clauses[] = 'end_time = ?';
 $types .= 's';
 $bind_values[] = $end_time;
+
+if ($has_allow_col) {
+    $set_clauses[] = 'allow_consultations = ?';
+    $types .= 'i';
+    $bind_values[] = $allow_consultations;
+}
 
 $set_clauses[] = 'status = ?';
 $types .= 's';
@@ -375,6 +398,7 @@ if (mysqli_stmt_execute($up_stmt)) {
             'referral_code' => $referral_code,
             'start_time' => $start_time,
             'end_time' => $end_time,
+            'allow_consultations' => $allow_consultations,
             'status' => $status
         ]
     ]);
@@ -385,5 +409,34 @@ if (mysqli_stmt_execute($up_stmt)) {
         'error' => mysqli_stmt_error($up_stmt)
     ]);
     mysqli_stmt_close($up_stmt);
+}
+} catch (mysqli_sql_exception $e) {
+    if (!headers_sent()) {
+        header('Content-Type: application/json; charset=utf-8');
+        http_response_code(500);
+    }
+    echo json_encode([
+        'success' => false,
+        'status' => '0',
+        'message' => 'Database error: ' . $e->getMessage(),
+        'error_type' => 'mysqli_sql_exception',
+        'error_code' => $e->getCode(),
+        'sqlstate' => method_exists($e, 'getSqlState') ? $e->getSqlState() : null,
+        'error_details' => $e->getMessage()
+    ], JSON_UNESCAPED_UNICODE);
+} catch (Throwable $e) {
+    if (!headers_sent()) {
+        header('Content-Type: application/json; charset=utf-8');
+        http_response_code(500);
+    }
+    echo json_encode([
+        'success' => false,
+        'status' => '0',
+        'message' => 'Server error: ' . $e->getMessage(),
+        'error_type' => get_class($e),
+        'error_code' => $e->getCode(),
+        'sqlstate' => null,
+        'error_details' => $e->getMessage()
+    ], JSON_UNESCAPED_UNICODE);
 }
 ?>

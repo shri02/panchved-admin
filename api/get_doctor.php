@@ -8,6 +8,16 @@
  * - id (int) or doctorid (string)
  */
 
+set_error_handler(function($errno, $errstr, $errfile, $errline) {
+    if (!(error_reporting() & $errno)) {
+        return false;
+    }
+    throw new \ErrorException($errstr, 0, $errno, $errfile, $errline);
+});
+
+mysqli_report(MYSQLI_REPORT_ERROR | MYSQLI_REPORT_STRICT);
+
+try {
 require_once __DIR__ . '/database.php';
 
 $raw_input = file_get_contents('php://input');
@@ -154,6 +164,7 @@ if ($apt_check && $apt_row = mysqli_fetch_assoc($apt_check)) {
 $doctor['total_appointments'] = $total_appointments;
 $doctor['referral_code'] = $doctor['referral_code'] ?? '';
 $doctor['about'] = $doctor['about'] ?? '';
+$doctor['allow_consultations'] = isset($doctor['allow_consultations']) ? (int)$doctor['allow_consultations'] : 1;
 
 http_response_code(200);
 echo json_encode([
@@ -161,4 +172,33 @@ echo json_encode([
     'message' => 'Doctor retrieved successfully.',
     'data' => $doctor
 ], JSON_UNESCAPED_UNICODE | JSON_PRETTY_PRINT);
+} catch (mysqli_sql_exception $e) {
+    if (!headers_sent()) {
+        header('Content-Type: application/json; charset=utf-8');
+        http_response_code(500);
+    }
+    echo json_encode([
+        'success' => false,
+        'status' => '0',
+        'message' => 'Database error: ' . $e->getMessage(),
+        'error_type' => 'mysqli_sql_exception',
+        'error_code' => $e->getCode(),
+        'sqlstate' => method_exists($e, 'getSqlState') ? $e->getSqlState() : null,
+        'error_details' => $e->getMessage()
+    ], JSON_UNESCAPED_UNICODE);
+} catch (Throwable $e) {
+    if (!headers_sent()) {
+        header('Content-Type: application/json; charset=utf-8');
+        http_response_code(500);
+    }
+    echo json_encode([
+        'success' => false,
+        'status' => '0',
+        'message' => 'Server error: ' . $e->getMessage(),
+        'error_type' => get_class($e),
+        'error_code' => $e->getCode(),
+        'sqlstate' => null,
+        'error_details' => $e->getMessage()
+    ], JSON_UNESCAPED_UNICODE);
+}
 ?>

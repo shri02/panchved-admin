@@ -59,6 +59,7 @@ CREATE TABLE IF NOT EXISTS `doctors` (
   `referral_code` VARCHAR(50) DEFAULT NULL,
   `start_time` TIME DEFAULT '09:00:00',
   `end_time` TIME DEFAULT '17:00:00',
+  `allow_consultations` TINYINT(1) NOT NULL DEFAULT 1,
   `status` ENUM('Active', 'Inactive') NOT NULL DEFAULT 'Active',
   `created_at` TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
   `updated_at` TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,

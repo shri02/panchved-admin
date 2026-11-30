@@ -593,6 +593,7 @@ document.addEventListener('DOMContentLoaded', () => {
       row.setAttribute('data-referral-code', doc.referral_code || '');
       row.setAttribute('data-last-login', doc.last_login_formatted || 'Never');
       row.setAttribute('data-about', doc.about || '');
+      row.setAttribute('data-allow-consultations', String(doc.allow_consultations !== undefined && doc.allow_consultations !== null ? Number(doc.allow_consultations) : 1));
       row.setAttribute('data-status', status);
 
       row.innerHTML = `
@@ -877,6 +878,14 @@ document.addEventListener('DOMContentLoaded', () => {
       const aboutEl = document.getElementById('editAbout');
       if (aboutEl) aboutEl.value = row.getAttribute('data-about') || '';
 
+      const rowAllowConsultations = row.getAttribute('data-allow-consultations') === '0' ? '0' : '1';
+      const editAllowYes = document.getElementById('editAllowConsultationsYes');
+      const editAllowNo = document.getElementById('editAllowConsultationsNo');
+      if (editAllowYes && editAllowNo) {
+        editAllowYes.checked = rowAllowConsultations === '1';
+        editAllowNo.checked = rowAllowConsultations === '0';
+      }
+
       showView(editDoctorView);
 
       // Fetch fresh doctor details from API
@@ -923,6 +932,11 @@ document.addEventListener('DOMContentLoaded', () => {
           if (hprEl) hprEl.value = d.hpr_registration_number || '';
           if (refEl) refEl.value = d.referral_code || '';
           if (aboutEl) aboutEl.value = d.about || '';
+          if (editAllowYes && editAllowNo && d.allow_consultations !== undefined && d.allow_consultations !== null) {
+            const isAllowed = Number(d.allow_consultations) !== 0;
+            editAllowYes.checked = isAllowed;
+            editAllowNo.checked = !isAllowed;
+          }
         }
       } catch (err) {
         console.warn('Could not fetch fresh single doctor data:', err);
@@ -962,6 +976,10 @@ document.addEventListener('DOMContentLoaded', () => {
       const modalDocLastLogin = document.getElementById('modalDocLastLogin');
       if (modalDocLastLogin) modalDocLastLogin.textContent = row.getAttribute('data-last-login') || 'Never';
       if (modalDocAppointments) modalDocAppointments.textContent = '-';
+      const modalDocAllowConsultations = document.getElementById('modalDocAllowConsultations');
+      if (modalDocAllowConsultations) {
+        modalDocAllowConsultations.textContent = row.getAttribute('data-allow-consultations') === '0' ? 'No (Workshop Only)' : 'Yes (Allowed)';
+      }
       if (modalDocAbout) modalDocAbout.textContent = row.getAttribute('data-about') || '-';
 
       openDocModal();
@@ -994,6 +1012,11 @@ document.addEventListener('DOMContentLoaded', () => {
           if (modalDocHpr) modalDocHpr.textContent = d.hpr_registration_number || '-';
           if (modalDocReferral) modalDocReferral.textContent = d.referral_code || 'None (Direct)';
           if (modalDocAppointments) modalDocAppointments.textContent = String(d.total_appointments ?? 0);
+          const modalDocAllowConsultationsFresh = document.getElementById('modalDocAllowConsultations');
+          if (modalDocAllowConsultationsFresh) {
+            const isAllowed = d.allow_consultations === undefined || d.allow_consultations === null || Number(d.allow_consultations) !== 0;
+            modalDocAllowConsultationsFresh.textContent = isAllowed ? 'Yes (Allowed)' : 'No (Workshop Only)';
+          }
           if (modalDocAbout) modalDocAbout.textContent = d.about || '-';
         }
       } catch (err) {
@@ -1155,6 +1178,7 @@ document.addEventListener('DOMContentLoaded', () => {
         registration_number: reg,
         hpr_registration_number: hpr,
         about: about,
+        allow_consultations: (addDoctorForm.querySelector('input[name="addAllowConsultations"]:checked') ? Number(addDoctorForm.querySelector('input[name="addAllowConsultations"]:checked').value) : 1),
         status: 'Active'
       };
 
@@ -1326,6 +1350,7 @@ document.addEventListener('DOMContentLoaded', () => {
         registration_number: reg,
         hpr_registration_number: hpr,
         about: about,
+        allow_consultations: (editDoctorForm.querySelector('input[name="editAllowConsultations"]:checked') ? Number(editDoctorForm.querySelector('input[name="editAllowConsultations"]:checked').value) : 1),
         referral_code: document.getElementById('editReferralCode') ? document.getElementById('editReferralCode').value.trim().toUpperCase() : ''
       };
 

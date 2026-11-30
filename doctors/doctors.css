@@ -260,6 +260,52 @@
   grid-column: 1 / -1;
 }
 
+/* Radio Toggle Group */
+.radio-toggle-group {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  min-height: 48px;
+}
+
+.radio-toggle-option {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  height: 48px;
+  padding: 0 14px;
+  border: 1px solid #D6D2C4;
+  border-radius: 8px;
+  background-color: #FFFFFF;
+  color: var(--text-primary);
+  font-size: 14px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: all 0.2s ease;
+  user-select: none;
+}
+
+.radio-toggle-option:hover {
+  border-color: #484831;
+}
+
+.radio-toggle-option input[type="radio"] {
+  accent-color: #484831;
+  width: 16px;
+  height: 16px;
+  cursor: pointer;
+  margin: 0;
+}
+
+.radio-toggle-option:has(input[type="radio"]:checked) {
+  border-color: #484831;
+  background-color: rgba(72, 72, 49, 0.08);
+  color: #484831;
+  font-weight: 600;
+}
+
 textarea.form-textarea-input {
   height: auto;
   min-height: 80px;

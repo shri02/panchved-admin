@@ -181,7 +181,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
     try {
       // Query doctors directly from the database API without any static fallbacks
-      const res = await fetch(`${API_BASE}/get_doctors.php?limit=200&_t=${Date.now()}`, {
+      const res = await fetch(`${API_BASE}/get_doctors.php?limit=200&allow_consultations=1&_t=${Date.now()}`, {
         method: 'GET',
         cache: 'no-store',
         headers: {

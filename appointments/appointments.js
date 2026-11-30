@@ -79,7 +79,7 @@ document.addEventListener('DOMContentLoaded', () => {
   // 1. Fetch Doctor List for Reassign Dropdown
   async function fetchDoctorsForDropdown() {
     try {
-      const response = await fetch(`${API_BASE}/get_doctors.php?limit=50&status=Active`, {
+      const response = await fetch(`${API_BASE}/get_doctors.php?limit=50&status=Active&allow_consultations=1`, {
         method: 'GET',
         headers: { 'Accept': 'application/json' }
       });

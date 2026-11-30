@@ -12,6 +12,16 @@
  * - limit (int, default 5)
  */
 
+set_error_handler(function($errno, $errstr, $errfile, $errline) {
+    if (!(error_reporting() & $errno)) {
+        return false;
+    }
+    throw new \ErrorException($errstr, 0, $errno, $errfile, $errline);
+});
+
+mysqli_report(MYSQLI_REPORT_ERROR | MYSQLI_REPORT_STRICT);
+
+try {
 require_once __DIR__ . '/database.php';
 
 // Accept both GET and POST requests
@@ -27,6 +37,12 @@ if ($raw_input !== false && trim($raw_input) !== '') {
 $search = trim((string) ($_GET['search'] ?? $body_data['search'] ?? ''));
 $status = trim((string) ($_GET['status'] ?? $body_data['status'] ?? ''));
 $expertise = trim((string) ($_GET['expertise'] ?? $body_data['expertise'] ?? ''));
+$allow_consultations_filter = trim((string) ($_GET['allow_consultations'] ?? $body_data['allow_consultations'] ?? ''));
+$has_allow_col = false;
+$allow_chk = @mysqli_query($connection1, "SHOW COLUMNS FROM doctors LIKE 'allow_consultations'");
+if ($allow_chk && mysqli_num_rows($allow_chk) > 0) {
+    $has_allow_col = true;
+}
 $page = max(1, intval($_GET['page'] ?? $body_data['page'] ?? 1));
 $limit = max(1, intval($_GET['limit'] ?? $body_data['limit'] ?? 5));
 $offset = ($page - 1) * $limit;
@@ -86,6 +102,12 @@ if ($expertise !== '' && strtolower($expertise) !== 'all') {
         $params[] = '%' . $expertise . '%';
         $types .= 's';
     }
+}
+
+if ($has_allow_col && $allow_consultations_filter !== '' && strtolower($allow_consultations_filter) !== 'all') {
+    $where_clauses[] = "allow_consultations = ?";
+    $params[] = ((int)$allow_consultations_filter === 0) ? 0 : 1;
+    $types .= 'i';
 }
 
 $where_sql = '';
@@ -191,6 +213,9 @@ if ($about_chk && mysqli_num_rows($about_chk) > 0) {
     ";
 }
 
+$allow_select = $has_allow_col ? ", allow_consultations" : "";
+$data_sql = str_replace("FROM doctors", $allow_select . " FROM doctors", $data_sql);
+
 $data_stmt = mysqli_prepare($connection1, $data_sql);
 
 if (!$data_stmt) {
@@ -231,6 +256,7 @@ if ($data_result) {
         $doc['start_time'] = !empty($doc['start_time']) ? $doc['start_time'] : '09:00:00';
         $doc['end_time'] = !empty($doc['end_time']) ? $doc['end_time'] : '17:00:00';
         $doc['about'] = $doc['about'] ?? '';
+        $doc['allow_consultations'] = isset($doc['allow_consultations']) ? (int)$doc['allow_consultations'] : 1;
         $doc['referral_code'] = $doc['referral_code'] ?? '';
 
         // Retrieve last login timing
@@ -367,4 +393,33 @@ echo json_encode([
         'expertises' => $available_expertises
     ]
 ], JSON_UNESCAPED_UNICODE | JSON_PRETTY_PRINT);
+} catch (mysqli_sql_exception $e) {
+    if (!headers_sent()) {
+        header('Content-Type: application/json; charset=utf-8');
+        http_response_code(500);
+    }
+    echo json_encode([
+        'success' => false,
+        'status' => '0',
+        'message' => 'Database error: ' . $e->getMessage(),
+        'error_type' => 'mysqli_sql_exception',
+        'error_code' => $e->getCode(),
+        'sqlstate' => method_exists($e, 'getSqlState') ? $e->getSqlState() : null,
+        'error_details' => $e->getMessage()
+    ], JSON_UNESCAPED_UNICODE);
+} catch (Throwable $e) {
+    if (!headers_sent()) {
+        header('Content-Type: application/json; charset=utf-8');
+        http_response_code(500);
+    }
+    echo json_encode([
+        'success' => false,
+        'status' => '0',
+        'message' => 'Server error: ' . $e->getMessage(),
+        'error_type' => get_class($e),
+        'error_code' => $e->getCode(),
+        'sqlstate' => null,
+        'error_details' => $e->getMessage()
+    ], JSON_UNESCAPED_UNICODE);
+}
 ?>

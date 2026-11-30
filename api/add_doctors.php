@@ -5,6 +5,16 @@
  * POST: /api/add_doctors.php
  */
 
+set_error_handler(function($errno, $errstr, $errfile, $errline) {
+    if (!(error_reporting() & $errno)) {
+        return false;
+    }
+    throw new \ErrorException($errstr, 0, $errno, $errfile, $errline);
+});
+
+mysqli_report(MYSQLI_REPORT_ERROR | MYSQLI_REPORT_STRICT);
+
+try {
 require_once __DIR__ . '/database.php';
 
 /* =========================================
@@ -62,6 +72,7 @@ $hpr_registration_number = trim((string) ($data['hpr_registration_number'] ?? $d
 $start_time_input = trim((string) ($data['start_time'] ?? $data['startTime'] ?? '09:00'));
 $end_time_input = trim((string) ($data['end_time'] ?? $data['endTime'] ?? '17:00'));
 $about = trim((string) ($data['about'] ?? ''));
+$allow_consultations = isset($data['allow_consultations']) ? ((int)$data['allow_consultations'] === 0 ? 0 : 1) : (isset($data['allowConsultations']) ? ((int)$data['allowConsultations'] === 0 ? 0 : 1) : 1);
 $status = trim((string) ($data['status'] ?? 'Active'));
 
 // Auto-generate doctor referral ID in backend
@@ -352,6 +363,12 @@ if ($about_col_res && mysqli_num_rows($about_col_res) > 0) {
     $has_about_col = true;
 }
 
+$has_allow_col = false;
+$allow_col_res = @mysqli_query($connection1, "SHOW COLUMNS FROM doctors LIKE 'allow_consultations'");
+if ($allow_col_res && mysqli_num_rows($allow_col_res) > 0) {
+    $has_allow_col = true;
+}
+
 $columns = ['full_name', 'date_of_birth', 'phone_number', 'gender', 'email', 'years_of_experience', 'expertise', 'area', 'registration_number', 'hpr_registration_number'];
 $placeholders = ['?', '?', '?', '?', '?', '?', '?', '?', '?', '?'];
 $types = "sssssissss";
@@ -381,6 +398,13 @@ $columns[] = 'end_time';
 $placeholders[] = '?';
 $types .= 's';
 $bind_values[] = $end_time;
+
+if ($has_allow_col) {
+    $columns[] = 'allow_consultations';
+    $placeholders[] = '?';
+    $types .= 'i';
+    $bind_values[] = $allow_consultations;
+}
 
 $columns[] = 'status';
 $placeholders[] = '?';
@@ -457,6 +481,7 @@ if (mysqli_stmt_execute($stmt)) {
             'referral_code' => $referral_code,
             'start_time' => $start_time,
             'end_time' => $end_time,
+            'allow_consultations' => $allow_consultations,
             'status' => $status
         ]
     ]);
@@ -470,4 +495,33 @@ if (mysqli_stmt_execute($stmt)) {
 }
 
 mysqli_close($connection1);
+} catch (mysqli_sql_exception $e) {
+    if (!headers_sent()) {
+        header('Content-Type: application/json; charset=utf-8');
+        http_response_code(500);
+    }
+    echo json_encode([
+        'success' => false,
+        'status' => '0',
+        'message' => 'Database error: ' . $e->getMessage(),
+        'error_type' => 'mysqli_sql_exception',
+        'error_code' => $e->getCode(),
+        'sqlstate' => method_exists($e, 'getSqlState') ? $e->getSqlState() : null,
+        'error_details' => $e->getMessage()
+    ], JSON_UNESCAPED_UNICODE);
+} catch (Throwable $e) {
+    if (!headers_sent()) {
+        header('Content-Type: application/json; charset=utf-8');
+        http_response_code(500);
+    }
+    echo json_encode([
+        'success' => false,
+        'status' => '0',
+        'message' => 'Server error: ' . $e->getMessage(),
+        'error_type' => get_class($e),
+        'error_code' => $e->getCode(),
+        'sqlstate' => null,
+        'error_details' => $e->getMessage()
+    ], JSON_UNESCAPED_UNICODE);
+}
 ?>
