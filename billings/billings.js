@@ -185,13 +185,13 @@ document.addEventListener('DOMContentLoaded', () => {
           items: [{ s_no: '01', service: 'Gut Reset Workshop', qty: '01', amount: '₹5,000.00', discount: '0', total: '₹5,000.00' }]
         },
         {
-          no: 2, id: 2, order_id: 'CF_172983402_02', cf_payment_id: 'CFPAY_908122', service_type: 'package',
-          item_title: 'Reset Your Hormones', patient_name: 'Pooja Deshmukh', patient_email: 'poojad@gmail.com',
-          patient_phone: '9812345678', patient_gender: 'Female', patient_age: '28 years', amount: 7500.00,
+          no: 2, id: 2, order_id: 'CF_172983402_02', cf_payment_id: 'CFPAY_908122', service_type: 'doctor_workshop',
+          item_title: 'Ayurveda Clinical CME Workshop', patient_name: 'Dr. Nidhi Jha', user_role: 'Doctor', patient_email: 'drnidhi@gmail.com',
+          patient_phone: '9876543210', patient_gender: 'Female', patient_age: '--', amount: 1500.00,
           payment_method: 'Cashfree', payment_status: 'Success', transaction_date: '2026-10-25',
           invoice_date: '25 Oct 2026', visit_date: '25 Oct 2026 11:15 AM', receipt_no: 'CF-RCP-0002',
-          subtotal: '₹7,500.00', discount: '₹0', grand_total: '₹7,500.00', amount_words: 'Seven Thousand Five Hundred Rupees Only',
-          items: [{ s_no: '01', service: 'Reset Your Hormones', qty: '01', amount: '₹7,500.00', discount: '0', total: '₹7,500.00' }]
+          subtotal: '₹1,500.00', discount: '₹0', grand_total: '₹1,500.00', amount_words: 'One Thousand Five Hundred Rupees Only',
+          items: [{ s_no: '01', service: 'Ayurveda Clinical CME Workshop', qty: '01', amount: '₹1,500.00', discount: '0', total: '₹1,500.00' }]
         },
         {
           no: 3, id: 3, order_id: 'CF_172974803_03', cf_payment_id: 'CFPAY_908123', service_type: 'consultation',
@@ -437,13 +437,18 @@ document.addEventListener('DOMContentLoaded', () => {
 
     const rowsHtml = pageItems.map((t, idx) => {
       const statusLower = (t.payment_status || 'Pending').toLowerCase();
+      const userRole = t.user_role || ((t.service_type || '').toLowerCase().includes('doctor') ? 'Doctor' : 'Patient');
+      const roleLower = userRole.toLowerCase();
 
       return `
         <tr>
           <td class="col-index">${t.display_no || t.no}</td>
           <td style="font-family: monospace; font-size: 0.85rem; font-weight: 600; color: #334155;">${escapeHtml(t.order_id)}</td>
           <td style="font-weight: 500; color: #334155;">${formatDateDisplay(t.transaction_date)}</td>
-          <td style="font-weight: 600; color: #1e293b;">${escapeHtml(t.patient_name || 'Patient')}</td>
+          <td>
+            <span style="font-weight: 600; color: #1e293b;">${escapeHtml(t.patient_name || 'User')}</span>
+            <span class="role-tag ${escapeHtml(roleLower)}">${escapeHtml(userRole)}</span>
+          </td>
           <td style="font-family: monospace; font-size: 0.88rem;">${escapeHtml(t.patient_phone || '-')}</td>
           <td>
             <span style="font-weight: 500; color: #1e293b;">${escapeHtml(t.item_title || '-')}</span>
@@ -520,14 +525,14 @@ document.addEventListener('DOMContentLoaded', () => {
       `).join('');
     }
 
-    receiptModal.classList.add('active');
+    receiptModal.classList.add('active', 'open');
     receiptModal.setAttribute('aria-hidden', 'false');
     document.body.style.overflow = 'hidden';
   }
 
   function closeReceiptModal() {
     if (!receiptModal) return;
-    receiptModal.classList.remove('active');
+    receiptModal.classList.remove('active', 'open');
     receiptModal.setAttribute('aria-hidden', 'true');
     document.body.style.overflow = '';
   }
@@ -926,7 +931,8 @@ document.addEventListener('DOMContentLoaded', () => {
         'Order / Txn ID': t.order_id,
         'Receipt No': t.receipt_no,
         'Date': t.transaction_date,
-        'Patient Name': t.patient_name,
+        'Name': t.patient_name,
+        'Role': t.user_role || 'Patient',
         'Phone': t.patient_phone,
         'Service / Programme': t.item_title,
         'Service Type': t.service_type,
@@ -980,7 +986,8 @@ document.addEventListener('DOMContentLoaded', () => {
       'Order / Txn ID': t.order_id,
       'Receipt No': t.receipt_no,
       'Date': t.transaction_date,
-      'Patient Name': t.patient_name,
+      'Name': t.patient_name,
+      'Role': t.user_role || 'Patient',
       'Phone': t.patient_phone,
       'Service / Programme': t.item_title,
       'Service Type': t.service_type,

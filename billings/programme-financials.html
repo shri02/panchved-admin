@@ -1,67 +1,3 @@
-          <!-- ============================================================= -->
-          <!-- TABLE: Programme Financials & Enrollments                     -->
-          <!-- ============================================================= -->
-          <section class="price-calculator-card" id="cardProgrammePricing" aria-label="Programme Pricing Table">
-            <div class="pc-banner-header">
-              <div class="pc-banner-top-row">
-                <h2 class="pc-banner-title">PRICE CALCULATOR</h2>
-                <div class="pc-banner-actions">
-                  <button class="pc-btn-download-excel" id="exportProgrammeBtn" title="Download Programme Financial Table as Excel (.xlsx)">
-                    <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2">
-                      <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
-                      <polyline points="7 10 12 15 17 10"></polyline>
-                      <line x1="12" y1="15" x2="12" y2="3"></line>
-                    </svg>
-                    <span>Download Excel</span>
-                  </button>
-                </div>
-              </div>
-            </div>
-            <div class="pc-banner-subtitle-bar">
-              Accounting for financial factors to identify the optimal price for products and services
-            </div>
-
-            <div class="pc-table-wrapper">
-              <table class="pc-custom-table" id="tableProgrammePricing">
-                <thead>
-                  <tr>
-                    <th class="col-index">No.</th>
-                    <th>Programme</th>
-                    <th>Doctor Margin (40%)</th>
-                    <th>Company Margin (60%)</th>
-                    <th>City</th>
-                    <th>Enrollment date</th>
-                    <th>Total Amount</th>
-                  </tr>
-                </thead>
-                <tbody id="programmeTableBody">
-                  <!-- Populated dynamically via billings.js -->
-                </tbody>
-                <tfoot id="programmeTableFoot">
-                  <!-- Total row -->
-                </tfoot>
-              </table>
-            </div>
-
-            <div class="table-pagination-bar" id="paginationProgramme">
-              <div class="pagination-left">
-                <span class="pagination-summary" id="programmePageSummary">Showing 0 entries</span>
-                <label class="pagination-page-size">
-                  <span>Rows per page:</span>
-                  <select class="page-size-select" id="programmePageSize" aria-label="Rows per page">
-                    <option value="10" selected>10</option>
-                    <option value="20">20</option>
-                    <option value="30">30</option>
-                  </select>
-                </label>
-              </div>
-              <div class="pagination-right">
-                <button type="button" class="btn-pagination" id="programmePrevBtn" disabled>Prev</button>
-                <span class="pagination-page-info" id="programmePageInfo">Page 1 of 1</span>
-                <button type="button" class="btn-pagination" id="programmeNextBtn" disabled>Next</button>
-              </div>
-            </div>
-          </section>
 <!doctype html>
 <html lang="en">
   <head>
@@ -556,7 +492,78 @@
             </a>
           </nav>
 
-          <!-- Page Specific Script -->
+          <!-- ============================================================= -->
+          <!-- TABLE 1: Cashfree Transactions & Receipts                     -->
+          <!-- ============================================================= -->
+          <section class="price-calculator-card" id="cardProgrammePricing" aria-label="Programme Pricing Table">
+            <div class="pc-banner-header">
+              <div class="pc-banner-top-row">
+                <h2 class="pc-banner-title">PRICE CALCULATOR</h2>
+                <div class="pc-banner-actions">
+                  <button class="pc-btn-download-excel" id="exportProgrammeBtn" title="Download Programme Financial Table as Excel (.xlsx)">
+                    <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2">
+                      <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+                      <polyline points="7 10 12 15 17 10"></polyline>
+                      <line x1="12" y1="15" x2="12" y2="3"></line>
+                    </svg>
+                    <span>Download Excel</span>
+                  </button>
+                </div>
+              </div>
+            </div>
+            <div class="pc-banner-subtitle-bar">
+              Accounting for financial factors to identify the optimal price for products and services
+            </div>
+
+            <div class="pc-table-wrapper">
+              <table class="pc-custom-table" id="tableProgrammePricing">
+                <thead>
+                  <tr>
+                    <th class="col-index">No.</th>
+                    <th>Programme</th>
+                    <th>Doctor Margin (40%)</th>
+                    <th>Company Margin (60%)</th>
+                    <th>City</th>
+                    <th>Enrollment date</th>
+                    <th>Total Amount</th>
+                  </tr>
+                </thead>
+                <tbody id="programmeTableBody">
+                  <!-- Populated dynamically via billings.js -->
+                </tbody>
+                <tfoot id="programmeTableFoot">
+                  <!-- Total row -->
+                </tfoot>
+              </table>
+            </div>
+
+            <div class="table-pagination-bar" id="paginationProgramme">
+              <div class="pagination-left">
+                <span class="pagination-summary" id="programmePageSummary">Showing 0 entries</span>
+                <label class="pagination-page-size">
+                  <span>Rows per page:</span>
+                  <select class="page-size-select" id="programmePageSize" aria-label="Rows per page">
+                    <option value="10" selected>10</option>
+                    <option value="20">20</option>
+                    <option value="30">30</option>
+                  </select>
+                </label>
+              </div>
+              <div class="pagination-right">
+                <button type="button" class="btn-pagination" id="programmePrevBtn" disabled>Prev</button>
+                <span class="pagination-page-info" id="programmePageInfo">Page 1 of 1</span>
+                <button type="button" class="btn-pagination" id="programmeNextBtn" disabled>Next</button>
+              </div>
+            </div>
+          </section>
+        </div>
+      </main>
+    </div>
+
+    <!-- ========================================================
+         MODAL: Invoice / Billing Receipt Sheet (Patient Billing Style)
+         ======================================================== -->
+    <!-- Page Specific Script -->
     <script src="billings.js"></script>
   </body>
 </html>

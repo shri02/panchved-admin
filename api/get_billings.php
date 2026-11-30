@@ -209,6 +209,27 @@ try {
             }
         }
 
+        // Doctors lookup (for both Transactions role tagging and Doctor Financial Summary)
+        $doctorsList = [];
+        $docNameToId = [];
+        $doctorByPhone = [];
+        if (billingTableExists($connection1, 'doctors')) {
+            $doc_res = mysqli_query($connection1, "SELECT id, doctorid, full_name, phone_number, expertise, area, status, created_at FROM doctors ORDER BY id ASC");
+            while ($doc = mysqli_fetch_assoc($doc_res)) {
+                $doc_name = trim((string)$doc['full_name']);
+                $doc_id = (int)$doc['id'];
+                $doctorsList[] = $doc;
+                $docNameToId[normalizeDocKey($doc_name)] = $doc_id;
+                $dPhoneKey = normalizePhoneKey($doc['phone_number'] ?? '');
+                if ($dPhoneKey !== '') {
+                    $doctorByPhone[$dPhoneKey] = $doc;
+                }
+                if ($doc_name !== '' && !in_array($doc_name, $all_doctors)) {
+                    $all_doctors[] = $doc_name;
+                }
+            }
+        }
+
         // -------------------------------------------------------------
         // 1. Fetch Cashfree Transactions (Table 1 - First Table)
         // -------------------------------------------------------------
@@ -226,20 +247,27 @@ try {
                     $seenTxnIds[$orderId] = true;
                 }
                 $amt = (float)($tx['amount'] ?? 0);
+                $serviceTypeRaw = trim((string)($tx['service_type'] ?? 'package'));
                 $phoneKey = normalizePhoneKey($tx['patient_phone'] ?? '');
                 $nameKey = mb_strtolower(trim((string)($tx['patient_name'] ?? '')));
+
+                $isDoctorTxn = stripos($serviceTypeRaw, 'doctor') !== false ||
+                               ($phoneKey !== '' && isset($doctorByPhone[$phoneKey])) ||
+                               ($nameKey !== '' && isset($docNameToId[$nameKey]));
+                $userRole = $isDoctorTxn ? 'Doctor' : 'Patient';
+
                 $matchedPat = ($phoneKey !== '' && isset($patientByPhone[$phoneKey]))
                     ? $patientByPhone[$phoneKey]
                     : (($nameKey !== '' && isset($patientByName[$nameKey])) ? $patientByName[$nameKey] : null);
 
-                $patName = trim((string)($tx['patient_name'] ?: ($matchedPat['full_name'] ?? 'Patient')));
+                $patName = trim((string)($tx['patient_name'] ?: ($matchedPat['full_name'] ?? $userRole)));
                 $patGender = $matchedPat['gender'] ?? '--';
                 $patAge = !empty($matchedPat['age']) ? ((int)$matchedPat['age'] . ' years') : '--';
                 $createdTs = !empty($tx['created_at']) ? strtotime($tx['created_at']) : time();
                 $txDate = date('Y-m-d', $createdTs);
                 $txDateDisplay = date('j M Y', $createdTs);
                 $txTimeDisplay = date('h:i A', $createdTs);
-                $serviceTitle = trim((string)($tx['item_title'] ?: ucfirst((string)($tx['service_type'] ?: 'Ayurveda Service'))));
+                $serviceTitle = trim((string)($tx['item_title'] ?: ucfirst((string)($serviceTypeRaw ?: 'Ayurveda Service'))));
                 $receiptNo = 'CF-RCP-' . str_pad((string)$tx['id'], 4, '0', STR_PAD_LEFT);
                 $formattedAmt = '₹' . number_format($amt, 2);
 
@@ -248,10 +276,11 @@ try {
                     'id' => (int)$tx['id'],
                     'order_id' => $orderId ?: ('CF-' . $tx['id']),
                     'cf_payment_id' => trim((string)($tx['mihpayid'] ?? '')),
-                    'service_type' => trim((string)($tx['service_type'] ?? 'package')),
+                    'service_type' => $serviceTypeRaw,
                     'item_id' => trim((string)($tx['item_id'] ?? '')),
                     'item_title' => $serviceTitle,
                     'patient_name' => $patName,
+                    'user_role' => $userRole,
                     'patient_email' => trim((string)($tx['patient_email'] ?? '')),
                     'patient_phone' => trim((string)($tx['patient_phone'] ?? '')),
                     'patient_gender' => $patGender,
@@ -297,20 +326,27 @@ try {
                     $seenTxnIds[$orderId] = true;
                 }
                 $amt = (float)($cf['amount'] ?? 0);
+                $serviceTypeRaw = trim((string)($cf['service_type'] ?? 'package'));
                 $phoneKey = normalizePhoneKey($cf['customer_phone'] ?? '');
                 $nameKey = mb_strtolower(trim((string)($cf['customer_name'] ?? '')));
+
+                $isDoctorTxn = stripos($serviceTypeRaw, 'doctor') !== false ||
+                               ($phoneKey !== '' && isset($doctorByPhone[$phoneKey])) ||
+                               ($nameKey !== '' && isset($docNameToId[$nameKey]));
+                $userRole = $isDoctorTxn ? 'Doctor' : 'Patient';
+
                 $matchedPat = ($phoneKey !== '' && isset($patientByPhone[$phoneKey]))
                     ? $patientByPhone[$phoneKey]
                     : (($nameKey !== '' && isset($patientByName[$nameKey])) ? $patientByName[$nameKey] : null);
 
-                $patName = trim((string)($cf['customer_name'] ?: ($matchedPat['full_name'] ?? 'Patient')));
+                $patName = trim((string)($cf['customer_name'] ?: ($matchedPat['full_name'] ?? $userRole)));
                 $patGender = $matchedPat['gender'] ?? '--';
                 $patAge = !empty($matchedPat['age']) ? ((int)$matchedPat['age'] . ' years') : '--';
                 $createdTs = !empty($cf['created_at']) ? strtotime($cf['created_at']) : time();
                 $txDate = date('Y-m-d', $createdTs);
                 $txDateDisplay = date('j M Y', $createdTs);
                 $txTimeDisplay = date('h:i A', $createdTs);
-                $serviceTitle = trim((string)($cf['item_title'] ?: ucfirst((string)($cf['service_type'] ?: 'Ayurveda Service'))));
+                $serviceTitle = trim((string)($cf['item_title'] ?: ucfirst((string)($serviceTypeRaw ?: 'Ayurveda Service'))));
                 $receiptNo = 'CF-RCP-' . str_pad((string)$cf['id'], 4, '0', STR_PAD_LEFT);
                 $formattedAmt = '₹' . number_format($amt, 2);
 
@@ -319,10 +355,11 @@ try {
                     'id' => 100000 + (int)$cf['id'],
                     'order_id' => $orderId ?: ('CF-' . $cf['id']),
                     'cf_payment_id' => trim((string)($cf['cf_payment_id'] ?? '')),
-                    'service_type' => trim((string)($cf['service_type'] ?? 'package')),
+                    'service_type' => $serviceTypeRaw,
                     'item_id' => trim((string)($cf['item_id'] ?? '')),
                     'item_title' => $serviceTitle,
                     'patient_name' => $patName,
+                    'user_role' => $userRole,
                     'patient_email' => trim((string)($cf['customer_email'] ?? '')),
                     'patient_phone' => trim((string)($cf['customer_phone'] ?? '')),
                     'patient_gender' => $patGender,
@@ -354,22 +391,8 @@ try {
         }
 
         // -------------------------------------------------------------
-        // 2. Fetch Doctors & Doctor Financial Aggregations (Scenario 1 & 2)
+        // 2. Doctor Financial Aggregations (Scenario 1 & 2)
         // -------------------------------------------------------------
-        $doctorsList = [];
-        $docNameToId = [];
-        if (billingTableExists($connection1, 'doctors')) {
-            $doc_res = mysqli_query($connection1, "SELECT id, doctorid, full_name, phone_number, expertise, area, status, created_at FROM doctors ORDER BY id ASC");
-            while ($doc = mysqli_fetch_assoc($doc_res)) {
-                $doc_name = trim((string)$doc['full_name']);
-                $doc_id = (int)$doc['id'];
-                $doctorsList[] = $doc;
-                $docNameToId[normalizeDocKey($doc_name)] = $doc_id;
-                if ($doc_name !== '' && !in_array($doc_name, $all_doctors)) {
-                    $all_doctors[] = $doc_name;
-                }
-            }
-        }
 
         // Preload patient_packages enrollments (filtered by date if specified)
         $hasPatientPackagesTable = billingTableExists($connection1, 'patient_packages');
@@ -722,10 +745,10 @@ try {
     // -------------------------------------------------------------
     if (empty($transactions)) {
         $fallbackTxns = [
-            ['id' => 1, 'order_id' => 'CF_172992001_01', 'cf_payment_id' => 'CFPAY_908121', 'service_type' => 'package', 'item_title' => 'Gut Reset Workshop', 'patient_name' => 'Rahul Sharma', 'patient_email' => 'rahulsharma@gmail.com', 'patient_phone' => '9876543210', 'patient_gender' => 'Male', 'patient_age' => '34 years', 'amount' => 5000.00, 'payment_status' => 'Success', 'transaction_date' => '2026-10-26'],
-            ['id' => 2, 'order_id' => 'CF_172983402_02', 'cf_payment_id' => 'CFPAY_908122', 'service_type' => 'package', 'item_title' => 'Reset Your Hormones', 'patient_name' => 'Pooja Deshmukh', 'patient_email' => 'poojad@gmail.com', 'patient_phone' => '9812345678', 'patient_gender' => 'Female', 'patient_age' => '28 years', 'amount' => 7500.00, 'payment_status' => 'Success', 'transaction_date' => '2026-10-25'],
-            ['id' => 3, 'order_id' => 'CF_172974803_03', 'cf_payment_id' => 'CFPAY_908123', 'service_type' => 'consultation', 'item_title' => 'Ayurvedic Consultation - Dr. Rohit Mehra', 'patient_name' => 'Vikram Malhotra', 'patient_email' => 'vikram.m@gmail.com', 'patient_phone' => '9823456781', 'patient_gender' => 'Male', 'patient_age' => '42 years', 'amount' => 500.00, 'payment_status' => 'Success', 'transaction_date' => '2026-10-24'],
-            ['id' => 4, 'order_id' => 'CF_172966204_04', 'cf_payment_id' => 'CFPAY_908124', 'service_type' => 'workshop', 'item_title' => 'Stresscare & Sleep Workshop', 'patient_name' => 'Ananya Sengupta', 'patient_email' => 'ananya.s@gmail.com', 'patient_phone' => '9834567892', 'patient_gender' => 'Female', 'patient_age' => '29 years', 'amount' => 799.00, 'payment_status' => 'Success', 'transaction_date' => '2026-10-24']
+            ['id' => 1, 'order_id' => 'CF_172992001_01', 'cf_payment_id' => 'CFPAY_908121', 'service_type' => 'package', 'item_title' => 'Gut Reset Workshop', 'patient_name' => 'Rahul Sharma', 'user_role' => 'Patient', 'patient_email' => 'rahulsharma@gmail.com', 'patient_phone' => '9876543210', 'patient_gender' => 'Male', 'patient_age' => '34 years', 'amount' => 5000.00, 'payment_status' => 'Success', 'transaction_date' => '2026-10-26'],
+            ['id' => 2, 'order_id' => 'CF_172983402_02', 'cf_payment_id' => 'CFPAY_908122', 'service_type' => 'doctor_workshop', 'item_title' => 'Ayurveda Clinical CME Workshop', 'patient_name' => 'Dr. Nidhi Jha', 'user_role' => 'Doctor', 'patient_email' => 'drnidhi@gmail.com', 'patient_phone' => '9876543210', 'patient_gender' => 'Female', 'patient_age' => '--', 'amount' => 1500.00, 'payment_status' => 'Success', 'transaction_date' => '2026-10-25'],
+            ['id' => 3, 'order_id' => 'CF_172974803_03', 'cf_payment_id' => 'CFPAY_908123', 'service_type' => 'consultation', 'item_title' => 'Ayurvedic Consultation - Dr. Rohit Mehra', 'patient_name' => 'Vikram Malhotra', 'user_role' => 'Patient', 'patient_email' => 'vikram.m@gmail.com', 'patient_phone' => '9823456781', 'patient_gender' => 'Male', 'patient_age' => '42 years', 'amount' => 500.00, 'payment_status' => 'Success', 'transaction_date' => '2026-10-24'],
+            ['id' => 4, 'order_id' => 'CF_172966204_04', 'cf_payment_id' => 'CFPAY_908124', 'service_type' => 'workshop', 'item_title' => 'Stresscare & Sleep Workshop', 'patient_name' => 'Ananya Sengupta', 'user_role' => 'Patient', 'patient_email' => 'ananya.s@gmail.com', 'patient_phone' => '9834567892', 'patient_gender' => 'Female', 'patient_age' => '29 years', 'amount' => 799.00, 'payment_status' => 'Success', 'transaction_date' => '2026-10-24']
         ];
         foreach ($fallbackTxns as $k => $ft) {
             $amtFmt = '₹' . number_format($ft['amount'], 2);
