@@ -86,6 +86,12 @@ mysqli_stmt_bind_param(
 if (mysqli_stmt_execute($stmt)) {
     $insert_id = mysqli_insert_id($connection1);
     mysqli_stmt_close($stmt);
+    if ($insert_id > 0) {
+        $chkBookedBy = @mysqli_query($connection1, "SHOW COLUMNS FROM `appointments` LIKE 'booked_by'");
+        if ($chkBookedBy && mysqli_num_rows($chkBookedBy) > 0) {
+            @mysqli_query($connection1, "UPDATE `appointments` SET `booked_by` = 'Admin' WHERE `id` = {$insert_id}");
+        }
+    }
 
     // Audit log
     recordActivity(
