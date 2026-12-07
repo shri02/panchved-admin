@@ -251,7 +251,7 @@ document.addEventListener('DOMContentLoaded', () => {
     document.querySelectorAll('.btn-view-details').forEach(btn => {
       btn.addEventListener('click', () => {
         const id = parseInt(btn.dataset.id, 10);
-        const item = currentLogs.find(l => l.id === id);
+        const item = currentLogs.find(l => Number(l.id) === id);
         if (item) {
           openDetailsModal(item);
         }
@@ -312,9 +312,11 @@ document.addEventListener('DOMContentLoaded', () => {
     `;
 
     detailsModalBackdrop.style.display = 'flex';
+    detailsModalBackdrop.classList.add('open');
   }
 
   function closeDetailsModal() {
+    detailsModalBackdrop.classList.remove('open');
     detailsModalBackdrop.style.display = 'none';
   }
 
