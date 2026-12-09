@@ -23,6 +23,8 @@ if ($raw_input !== false && trim($raw_input) !== '') {
 
 $search = trim((string) ($_GET['search'] ?? $body_data['search'] ?? ''));
 $status = trim((string) ($_GET['status'] ?? $body_data['status'] ?? ''));
+$doctor = trim((string) ($_GET['doctor'] ?? $body_data['doctor'] ?? ''));
+$date = trim((string) ($_GET['date'] ?? $body_data['date'] ?? ''));
 $page = max(1, intval($_GET['page'] ?? $body_data['page'] ?? 1));
 $limit = max(1, intval($_GET['limit'] ?? $body_data['limit'] ?? 5));
 $offset = ($page - 1) * $limit;
@@ -64,6 +66,18 @@ if ($search !== '') {
 if ($status !== '' && strtolower($status) !== 'all') {
     $where_clauses[] = "status = ?";
     $params[] = $status;
+    $types .= 's';
+}
+
+if ($doctor !== '' && strtolower($doctor) !== 'all') {
+    $where_clauses[] = "doctor_name = ?";
+    $params[] = $doctor;
+    $types .= 's';
+}
+
+if ($date !== '') {
+    $where_clauses[] = "appointment_date = ?";
+    $params[] = $date;
     $types .= 's';
 }
 

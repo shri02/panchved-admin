@@ -8,6 +8,10 @@ document.addEventListener('DOMContentLoaded', () => {
   // Elements
   const searchInput = document.getElementById('appointmentSearchInput');
   const clearSearchBtn = document.getElementById('clearAppointmentSearchBtn');
+  const filterApptStatus = document.getElementById('filterApptStatus');
+  const filterApptDoctor = document.getElementById('filterApptDoctor');
+  const filterApptDate = document.getElementById('filterApptDate');
+  const resetApptFiltersBtn = document.getElementById('resetApptFiltersBtn');
   const appointmentsTableBody = document.getElementById('appointmentsTableBody');
 
   // Stats Counters
@@ -124,6 +128,18 @@ document.addEventListener('DOMContentLoaded', () => {
     }
 
     if (currentVal) doctorSelectInput.value = currentVal;
+
+    if (filterApptDoctor) {
+      const prevDocFilter = filterApptDoctor.value;
+      filterApptDoctor.innerHTML = '<option value="">All Doctors</option>';
+      availableDoctors.forEach(doc => {
+        const opt = document.createElement('option');
+        opt.value = doc.full_name;
+        opt.textContent = doc.full_name;
+        filterApptDoctor.appendChild(opt);
+      });
+      if (prevDocFilter) filterApptDoctor.value = prevDocFilter;
+    }
   }
 
   // 2. Fetch Appointments from API
@@ -152,6 +168,15 @@ document.addEventListener('DOMContentLoaded', () => {
 
     if (currentSearchQuery.trim()) {
       params.set('search', currentSearchQuery.trim());
+    }
+    if (filterApptStatus && filterApptStatus.value) {
+      params.set('status', filterApptStatus.value);
+    }
+    if (filterApptDoctor && filterApptDoctor.value) {
+      params.set('doctor', filterApptDoctor.value);
+    }
+    if (filterApptDate && filterApptDate.value) {
+      params.set('date', filterApptDate.value);
     }
 
     try {
@@ -661,6 +686,27 @@ document.addEventListener('DOMContentLoaded', () => {
       if (searchInput) searchInput.value = '';
       currentSearchQuery = '';
       clearSearchBtn.style.display = 'none';
+      fetchAppointments(1);
+    });
+  }
+
+  if (filterApptStatus) {
+    filterApptStatus.addEventListener('change', () => fetchAppointments(1));
+  }
+  if (filterApptDoctor) {
+    filterApptDoctor.addEventListener('change', () => fetchAppointments(1));
+  }
+  if (filterApptDate) {
+    filterApptDate.addEventListener('change', () => fetchAppointments(1));
+  }
+  if (resetApptFiltersBtn) {
+    resetApptFiltersBtn.addEventListener('click', () => {
+      if (searchInput) searchInput.value = '';
+      currentSearchQuery = '';
+      if (clearSearchBtn) clearSearchBtn.style.display = 'none';
+      if (filterApptStatus) filterApptStatus.value = '';
+      if (filterApptDoctor) filterApptDoctor.value = '';
+      if (filterApptDate) filterApptDate.value = '';
       fetchAppointments(1);
     });
   }

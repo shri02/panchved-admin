@@ -412,10 +412,10 @@
           </div>
         </section>
 
-        <!-- Search Toolbar -->
+        <!-- Search & Filter Toolbar -->
         <section
-          class="toolbar-section full-width-search"
-          aria-label="Search Appointments"
+          class="toolbar-section appointments-toolbar"
+          aria-label="Search and Filter Appointments"
         >
           <div class="search-box-wrapper">
             <svg
@@ -444,6 +444,27 @@
               aria-label="Clear search"
             >
               ×
+            </button>
+          </div>
+
+          <div class="appt-filters-group">
+            <select id="filterApptStatus" class="appt-filter-select" aria-label="Filter by status">
+              <option value="">All Statuses</option>
+              <option value="Scheduled">Scheduled</option>
+              <option value="Completed">Completed</option>
+              <option value="Pending">Pending</option>
+              <option value="Cancelled">Cancelled</option>
+              <option value="Absent">Absent</option>
+            </select>
+
+            <select id="filterApptDoctor" class="appt-filter-select" aria-label="Filter by doctor">
+              <option value="">All Doctors</option>
+            </select>
+
+            <input type="date" id="filterApptDate" class="appt-filter-date" aria-label="Filter by date" />
+
+            <button type="button" id="resetApptFiltersBtn" class="appt-filter-reset-btn" title="Reset all filters">
+              Reset
             </button>
           </div>
         </section>
@@ -605,7 +626,7 @@
       aria-labelledby="rescheduleModalTitle"
       aria-hidden="true"
     >
-      <div class="modal-card reassign-card">
+      <div class="modal-card reassign-modal-card reschedule-modal-card">
         <button
           type="button"
           class="modal-close-btn"
@@ -624,30 +645,28 @@
         </button>
 
         <div class="reassign-content">
-          <h2 id="rescheduleModalTitle" class="reassign-title">
+          <h2 id="rescheduleModalTitle" class="reassign-modal-title">
             Reschedule Appointment
           </h2>
 
           <form id="rescheduleForm" class="reassign-form">
-            <div class="form-field-group" style="margin-bottom: 12px;">
+            <div class="form-field-group">
               <label for="adminRescheduleDate" class="form-label">New Date</label>
               <input
                 type="date"
                 id="adminRescheduleDate"
-                class="form-select-input"
-                style="padding-right: 14px;"
+                class="form-select-input reschedule-input"
                 required
               />
             </div>
 
-            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 16px;">
+            <div class="reschedule-time-grid">
               <div class="form-field-group">
                 <label for="adminRescheduleStart" class="form-label">Start Time</label>
                 <input
                   type="time"
                   id="adminRescheduleStart"
-                  class="form-select-input"
-                  style="padding-right: 12px;"
+                  class="form-select-input reschedule-input"
                   required
                 />
               </div>
@@ -656,8 +675,7 @@
                 <input
                   type="time"
                   id="adminRescheduleEnd"
-                  class="form-select-input"
-                  style="padding-right: 12px;"
+                  class="form-select-input reschedule-input"
                   required
                 />
               </div>

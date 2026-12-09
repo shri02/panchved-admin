@@ -456,3 +456,110 @@
     font-size: 14px;
   }
 }
+
+/* ==========================================================================
+   Appointments Toolbar Filters & Reschedule Modal
+   ========================================================================== */
+.appointments-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 18px;
+}
+
+.appointments-toolbar .search-box-wrapper {
+  flex: 1 1 260px;
+  min-width: 220px;
+}
+
+.appt-filters-group {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+}
+
+.appt-filter-select,
+.appt-filter-date {
+  height: 40px;
+  padding: 0 12px;
+  border: 1px solid var(--border-color, #e2e8f0);
+  border-radius: 10px;
+  background-color: #ffffff;
+  color: #334155;
+  font-family: inherit;
+  font-size: 13.5px;
+  font-weight: 500;
+  outline: none;
+  cursor: pointer;
+  transition: border-color 0.18s ease, box-shadow 0.18s ease;
+}
+
+.appt-filter-select:focus,
+.appt-filter-date:focus {
+  border-color: #0284c7;
+  box-shadow: 0 0 0 3px rgba(2, 132, 199, 0.12);
+}
+
+.appt-filter-reset-btn {
+  height: 40px;
+  padding: 0 14px;
+  border: 1px solid var(--border-color, #e2e8f0);
+  border-radius: 10px;
+  background-color: #f8fafc;
+  color: #475569;
+  font-family: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.18s ease;
+}
+
+.appt-filter-reset-btn:hover {
+  background-color: #e2e8f0;
+  color: #0f172a;
+}
+
+.reschedule-modal-card {
+  max-width: 460px;
+  width: 100%;
+}
+
+.reschedule-modal-card .form-field-group {
+  margin-bottom: 16px;
+}
+
+.reschedule-input {
+  padding: 0 14px;
+  box-sizing: border-box;
+}
+
+.reschedule-time-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 14px;
+  margin-bottom: 6px;
+}
+
+@media (max-width: 640px) {
+  .appointments-toolbar {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .appt-filters-group {
+    width: 100%;
+  }
+
+  .appt-filter-select,
+  .appt-filter-date {
+    flex: 1 1 140px;
+  }
+
+  .reschedule-time-grid {
+    grid-template-columns: 1fr;
+    gap: 0;
+  }
+}
