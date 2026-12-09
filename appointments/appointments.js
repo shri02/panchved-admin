@@ -30,6 +30,15 @@ document.addEventListener('DOMContentLoaded', () => {
   const doctorSelectInput = document.getElementById('doctorSelectInput');
   const reassignSubmitBtn = document.getElementById('reassignSubmitBtn');
 
+  // Reschedule Modal Elements
+  const rescheduleModal = document.getElementById('rescheduleAppointmentModal');
+  const closeRescheduleModalBtn = document.getElementById('closeRescheduleModalBtn');
+  const rescheduleForm = document.getElementById('rescheduleForm');
+  const adminRescheduleDate = document.getElementById('adminRescheduleDate');
+  const adminRescheduleStart = document.getElementById('adminRescheduleStart');
+  const adminRescheduleEnd = document.getElementById('adminRescheduleEnd');
+  const rescheduleSubmitBtn = document.getElementById('rescheduleSubmitBtn');
+
   // View Modal Elements
   const viewModal = document.getElementById('viewAppointmentModal');
   const closeApptModalBtn = document.getElementById('closeApptModalBtn');
@@ -226,6 +235,7 @@ document.addEventListener('DOMContentLoaded', () => {
       row.setAttribute('data-patient', patientName);
       row.setAttribute('data-package', packageName);
       row.setAttribute('data-date', displayDate);
+      row.setAttribute('data-raw-date', apt.appointment_date || displayDate);
       row.setAttribute('data-time', displayTime);
       row.setAttribute('data-doctor', doctorName);
       row.setAttribute('data-duration', duration);
@@ -252,6 +262,15 @@ document.addEventListener('DOMContentLoaded', () => {
               </svg>
             </button>
             <div class="action-dropdown appt-dropdown" role="menu">
+              <button type="button" class="dropdown-item reschedule-appt-btn" role="menuitem">
+                <svg class="item-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                  <rect x="3" y="4" width="18" height="18" rx="2" ry="2"></rect>
+                  <line x1="16" y1="2" x2="16" y2="6"></line>
+                  <line x1="8" y1="2" x2="8" y2="6"></line>
+                  <line x1="3" y1="10" x2="21" y2="10"></line>
+                </svg>
+                <span>Reschedule</span>
+              </button>
               <button type="button" class="dropdown-item reassign-btn" role="menuitem">
                 <svg class="item-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
                   <path d="M17 3a2.828 2.828 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5L17 3z"></path>
@@ -362,9 +381,10 @@ document.addEventListener('DOMContentLoaded', () => {
   }
 
   if (closeReassignModalBtn) closeReassignModalBtn.addEventListener('click', () => closeModal(reassignModal));
+  if (closeRescheduleModalBtn) closeRescheduleModalBtn.addEventListener('click', () => closeModal(rescheduleModal));
   if (closeApptModalBtn) closeApptModalBtn.addEventListener('click', () => closeModal(viewModal));
 
-  [reassignModal, viewModal].forEach(modal => {
+  [reassignModal, rescheduleModal, viewModal].forEach(modal => {
     if (modal) {
       modal.addEventListener('click', (e) => {
         if (e.target === modal) closeModal(modal);
@@ -376,9 +396,128 @@ document.addEventListener('DOMContentLoaded', () => {
     if (e.key === 'Escape') {
       closeAllDropdowns();
       closeModal(reassignModal);
+      closeModal(rescheduleModal);
       closeModal(viewModal);
     }
   });
+
+  function parseAdminTimeTo24Hr(tStr) {
+    if (!tStr) return '';
+    const m = tStr.trim().match(/^(\d{1,2}):(\d{2})\s*(AM|PM)?$/i);
+    if (!m) return '';
+    let h = parseInt(m[1], 10);
+    const min = m[2];
+    const ampm = m[3] ? m[3].toUpperCase() : '';
+    if (ampm === 'PM' && h < 12) h += 12;
+    if (ampm === 'AM' && h === 12) h = 0;
+    return String(h).padStart(2, '0') + ':' + min;
+  }
+
+  function format24HrTo12Hr(val) {
+    if (!val || !val.includes(':')) return val;
+    const [hStr, mStr] = val.split(':');
+    let h = parseInt(hStr, 10);
+    const ampm = h >= 12 ? 'PM' : 'AM';
+    h = h % 12 || 12;
+    return `${h}:${mStr} ${ampm}`;
+  }
+
+  function calcDurationMins(s24, e24) {
+    if (!s24 || !e24 || !s24.includes(':') || !e24.includes(':')) return '45 mins';
+    const [sh, sm] = s24.split(':').map(Number);
+    const [eh, em] = e24.split(':').map(Number);
+    let diff = (eh * 60 + em) - (sh * 60 + sm);
+    if (diff <= 0) diff += 1440;
+    return diff > 0 && diff <= 720 ? `${diff} mins` : '45 mins';
+  }
+
+  // 6A. Reschedule Modal Open & Submit
+  document.addEventListener('click', (e) => {
+    const reschedBtn = e.target.closest('.reschedule-appt-btn');
+    if (reschedBtn) {
+      e.preventDefault();
+      closeAllDropdowns();
+
+      currentTargetRow = reschedBtn.closest('.appointment-row');
+      if (currentTargetRow) {
+        const rawDate = currentTargetRow.getAttribute('data-raw-date') || '';
+        const timeStr = currentTargetRow.getAttribute('data-time') || '';
+        if (adminRescheduleDate) {
+          if (/^\d{4}-\d{2}-\d{2}$/.test(rawDate.trim())) {
+            adminRescheduleDate.value = rawDate.trim();
+          } else {
+            const parsed = new Date(rawDate);
+            adminRescheduleDate.value = !Number.isNaN(parsed.getTime()) ? parsed.toISOString().slice(0, 10) : '';
+          }
+        }
+        let sVal = '10:00';
+        let eVal = '10:45';
+        if (timeStr.includes('-')) {
+          const parts = timeStr.split('-');
+          const p1 = parseAdminTimeTo24Hr(parts[0]);
+          const p2 = parseAdminTimeTo24Hr(parts[1]);
+          if (p1) sVal = p1;
+          if (p2) eVal = p2;
+        }
+        if (adminRescheduleStart) adminRescheduleStart.value = sVal;
+        if (adminRescheduleEnd) adminRescheduleEnd.value = eVal;
+        openModal(rescheduleModal);
+      }
+    }
+  });
+
+  if (rescheduleForm) {
+    rescheduleForm.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      if (!currentTargetRow) return;
+
+      const aptId = currentTargetRow.getAttribute('data-id');
+      const aptCode = currentTargetRow.getAttribute('data-appointment-id');
+      const newDate = adminRescheduleDate ? adminRescheduleDate.value : '';
+      const s24 = adminRescheduleStart ? adminRescheduleStart.value : '10:00';
+      const e24 = adminRescheduleEnd ? adminRescheduleEnd.value : '10:45';
+      const combinedTime = `${format24HrTo12Hr(s24)} - ${format24HrTo12Hr(e24)}`;
+      const duration = calcDurationMins(s24, e24);
+
+      if (!newDate) return;
+
+      if (rescheduleSubmitBtn) {
+        rescheduleSubmitBtn.disabled = true;
+        rescheduleSubmitBtn.innerHTML = '<span>Saving...</span>';
+      }
+
+      try {
+        const response = await fetch(`${API_BASE}/update_appointment.php`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            id: Number(aptId),
+            appointment_id: aptCode,
+            appointment_date: newDate,
+            appointment_time: combinedTime,
+            duration: duration,
+            status: 'Scheduled'
+          })
+        });
+        const result = await response.json();
+        if (result.status === '1') {
+          closeModal(rescheduleModal);
+          showToast('Appointment rescheduled successfully.');
+          fetchAppointments(currentPage);
+        } else {
+          alert(result.message || 'Failed to reschedule appointment.');
+        }
+      } catch (err) {
+        console.error(err);
+        alert('Network error while rescheduling appointment.');
+      } finally {
+        if (rescheduleSubmitBtn) {
+          rescheduleSubmitBtn.disabled = false;
+          rescheduleSubmitBtn.innerHTML = '<span>Save Schedule</span>';
+        }
+      }
+    });
+  }
 
   // 6. Reassign Doctor Modal Open & Submit
   document.addEventListener('click', (e) => {

@@ -595,6 +595,89 @@
     </div>
 
     <!-- ==========================================================================
+       MODAL 1B: RESCHEDULE APPOINTMENT MODAL DIALOG
+       ========================================================================== -->
+    <div
+      class="modal-backdrop"
+      id="rescheduleAppointmentModal"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="rescheduleModalTitle"
+      aria-hidden="true"
+    >
+      <div class="modal-card reassign-card">
+        <button
+          type="button"
+          class="modal-close-btn"
+          id="closeRescheduleModalBtn"
+          aria-label="Close modal"
+        >
+          <svg
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="2.2"
+          >
+            <line x1="18" y1="6" x2="6" y2="18"></line>
+            <line x1="6" y1="6" x2="18" y2="18"></line>
+          </svg>
+        </button>
+
+        <div class="reassign-content">
+          <h2 id="rescheduleModalTitle" class="reassign-title">
+            Reschedule Appointment
+          </h2>
+
+          <form id="rescheduleForm" class="reassign-form">
+            <div class="form-field-group" style="margin-bottom: 12px;">
+              <label for="adminRescheduleDate" class="form-label">New Date</label>
+              <input
+                type="date"
+                id="adminRescheduleDate"
+                class="form-select-input"
+                style="padding-right: 14px;"
+                required
+              />
+            </div>
+
+            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 16px;">
+              <div class="form-field-group">
+                <label for="adminRescheduleStart" class="form-label">Start Time</label>
+                <input
+                  type="time"
+                  id="adminRescheduleStart"
+                  class="form-select-input"
+                  style="padding-right: 12px;"
+                  required
+                />
+              </div>
+              <div class="form-field-group">
+                <label for="adminRescheduleEnd" class="form-label">End Time</label>
+                <input
+                  type="time"
+                  id="adminRescheduleEnd"
+                  class="form-select-input"
+                  style="padding-right: 12px;"
+                  required
+                />
+              </div>
+            </div>
+
+            <div class="reassign-btn-row">
+              <button
+                type="submit"
+                class="reassign-submit-btn"
+                id="rescheduleSubmitBtn"
+              >
+                <span>Save Schedule</span>
+              </button>
+            </div>
+          </form>
+        </div>
+      </div>
+    </div>
+
+    <!-- ==========================================================================
        MODAL 2: VIEW APPOINTMENT HISTORY MODAL DIALOG (Screen 3)
        ========================================================================== -->
     <div
@@ -689,6 +772,6 @@
 
     <script src="../shared/api_config.js?v=20261207_2027"></script>
     <script src="../shared/dashboard.js?v=20261207_2027"></script>
-    <script src="appointments.js?v=20261207_2027"></script>
+    <script src="appointments.js?v=20261209_1424"></script>
   </body>
 </html>
