@@ -28,6 +28,7 @@ mysqli_report(MYSQLI_REPORT_ERROR | MYSQLI_REPORT_STRICT);
 
 try {
     require_once __DIR__ . '/database.php';
+    require_once __DIR__ . '/activity_logger.php';
 
     if (!isset($connection1) || !($connection1 instanceof mysqli)) {
         http_response_code(500);
@@ -65,6 +66,8 @@ try {
                 'min_amount' => (float)$row['min_amount'],
                 'max_discount' => $row['max_discount'] !== null ? (float)$row['max_discount'] : null,
                 'usage_limit' => $row['usage_limit'] !== null ? (int)$row['usage_limit'] : null,
+                'per_user_limit' => isset($row['per_user_limit']) && $row['per_user_limit'] !== null ? (int)$row['per_user_limit'] : null,
+                'is_free_bypass' => !empty($row['is_free_bypass']),
                 'used_count' => (int)$row['used_count'],
                 'valid_from' => $row['valid_from'],
                 'valid_until' => $row['valid_until'],
@@ -108,12 +111,18 @@ try {
             $minAmount = max(0, (float)($input['min_amount'] ?? 0));
             $maxDiscount = (isset($input['max_discount']) && $input['max_discount'] !== '' && $input['max_discount'] !== null) ? (float)$input['max_discount'] : null;
             $usageLimit = (isset($input['usage_limit']) && $input['usage_limit'] !== '' && intval($input['usage_limit']) > 0) ? intval($input['usage_limit']) : null;
+            $perUserLimit = (isset($input['per_user_limit']) && $input['per_user_limit'] !== '' && intval($input['per_user_limit']) > 0) ? intval($input['per_user_limit']) : null;
+            $isFreeBypass = !empty($input['is_free_bypass']) ? 1 : 0;
             $validFrom = !empty($input['valid_from']) ? trim((string)$input['valid_from']) : null;
             $validUntil = !empty($input['valid_until']) ? trim((string)$input['valid_until']) : null;
             $status = ($input['status'] ?? 'Active') === 'Inactive' ? 'Inactive' : 'Active';
 
             if ($code === '') {
                 $code = 'OCA' . strtoupper(substr(md5(uniqid('', true)), 0, 6));
+            }
+            if ($isFreeBypass) {
+                $discountType = 'percent';
+                $discountValue = 100;
             }
             if ($discountValue <= 0) {
                 http_response_code(400);
@@ -138,11 +147,31 @@ try {
             }
             mysqli_stmt_close($chkStmt);
 
-            $stmt = mysqli_prepare($connection1, "INSERT INTO `coupons` (`code`, `title`, `discount_type`, `discount_value`, `applicable_to`, `min_amount`, `max_discount`, `usage_limit`, `valid_from`, `valid_until`, `status`) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)");
-            mysqli_stmt_bind_param($stmt, "sssdsddisss", $code, $title, $discountType, $discountValue, $applicableTo, $minAmount, $maxDiscount, $usageLimit, $validFrom, $validUntil, $status);
+            $stmt = mysqli_prepare($connection1, "INSERT INTO `coupons` (`code`, `title`, `discount_type`, `discount_value`, `applicable_to`, `min_amount`, `max_discount`, `usage_limit`, `per_user_limit`, `is_free_bypass`, `valid_from`, `valid_until`, `status`) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)");
+            mysqli_stmt_bind_param($stmt, "sssdsddiiisss", $code, $title, $discountType, $discountValue, $applicableTo, $minAmount, $maxDiscount, $usageLimit, $perUserLimit, $isFreeBypass, $validFrom, $validUntil, $status);
             mysqli_stmt_execute($stmt);
             $newId = mysqli_insert_id($connection1);
             mysqli_stmt_close($stmt);
+
+            try {
+                recordActivity($connection1, [
+                    'module' => 'Coupons',
+                    'action' => 'coupon.created',
+                    'entity_type' => 'Coupon',
+                    'entity_id' => (string)$newId,
+                    'entity_name' => $code,
+                    'description' => "Created coupon {$code} ({$discountType}: {$discountValue}, applicable to {$applicableTo})",
+                    'metadata' => [
+                        'title' => $title,
+                        'discount_type' => $discountType,
+                        'discount_value' => $discountValue,
+                        'applicable_to' => $applicableTo,
+                        'usage_limit' => $usageLimit,
+                        'per_user_limit' => $perUserLimit,
+                        'is_free_bypass' => $isFreeBypass
+                    ]
+                ]);
+            } catch (Throwable $logEx) {}
 
             echo json_encode([
                 'success' => true,
@@ -165,6 +194,17 @@ try {
             mysqli_stmt_bind_param($stmt, "si", $newStatus, $id);
             mysqli_stmt_execute($stmt);
             mysqli_stmt_close($stmt);
+
+            try {
+                recordActivity($connection1, [
+                    'module' => 'Coupons',
+                    'action' => 'coupon.status_changed',
+                    'entity_type' => 'Coupon',
+                    'entity_id' => (string)$id,
+                    'description' => "Updated coupon #{$id} status to {$newStatus}",
+                    'metadata' => ['status' => $newStatus]
+                ]);
+            } catch (Throwable $logEx) {}
             echo json_encode(['success' => true, 'message' => "Coupon status updated to {$newStatus}."]);
             exit();
         }
@@ -180,6 +220,16 @@ try {
             mysqli_stmt_bind_param($stmt, "i", $id);
             mysqli_stmt_execute($stmt);
             mysqli_stmt_close($stmt);
+
+            try {
+                recordActivity($connection1, [
+                    'module' => 'Coupons',
+                    'action' => 'coupon.deleted',
+                    'entity_type' => 'Coupon',
+                    'entity_id' => (string)$id,
+                    'description' => "Deleted coupon #{$id}"
+                ]);
+            } catch (Throwable $logEx) {}
             echo json_encode(['success' => true, 'message' => 'Coupon deleted successfully.']);
             exit();
         }

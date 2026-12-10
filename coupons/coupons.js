@@ -45,8 +45,9 @@ document.addEventListener('DOMContentLoaded', () => {
         tbody.innerHTML = '<tr><td colspan="9" style="text-align:center;color:#64748b;padding:24px;">No coupons generated yet.</td></tr>';
       } else {
         tbody.innerHTML = list.map(c => {
-          const disc = c.discount_type === 'percent' ? `${c.discount_value}%` : `₹${c.discount_value}`;
+          const disc = c.is_free_bypass ? '100% Free (Dev Bypass)' : (c.discount_type === 'percent' ? `${c.discount_value}%` : `₹${c.discount_value}`);
           const cap = c.max_discount ? `Max ₹${c.max_discount}` : 'No cap';
+          const perUser = c.per_user_limit ? ` • ${c.per_user_limit}/user` : '';
           const used = c.usage_limit ? `${c.used_count} / ${c.usage_limit}` : `${c.used_count} / ∞`;
           const badge = c.status === 'Active' ? '<span class="badge-active">Active</span>' : '<span class="badge-inactive">Inactive</span>';
           const nextStatus = c.status === 'Active' ? 'Inactive' : 'Active';
@@ -56,7 +57,7 @@ document.addEventListener('DOMContentLoaded', () => {
               <td>${esc(c.title || '--')}</td>
               <td><strong>${esc(disc)}</strong></td>
               <td style="text-transform: capitalize;">${esc(c.applicable_to)}</td>
-              <td>Min ₹${c.min_amount} • ${esc(cap)}</td>
+              <td>Min ₹${c.min_amount} • ${esc(cap)}${esc(perUser)}</td>
               <td>${esc(used)}</td>
               <td>${esc(c.valid_until || 'No expiry')}</td>
               <td>${badge}</td>
@@ -136,6 +137,8 @@ document.addEventListener('DOMContentLoaded', () => {
             min_amount: document.getElementById('couponMinAmount').value || 0,
             max_discount: document.getElementById('couponMaxDiscount').value || null,
             usage_limit: document.getElementById('couponUsageLimit').value || null,
+            per_user_limit: document.getElementById('couponPerUserLimit').value || null,
+            is_free_bypass: document.getElementById('couponFreeBypass')?.checked || false,
             valid_until: document.getElementById('couponValidUntil').value || null
           })
         });

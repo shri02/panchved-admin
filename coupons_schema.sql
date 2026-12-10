@@ -12,6 +12,8 @@ CREATE TABLE IF NOT EXISTS `coupons` (
   `min_amount` DECIMAL(10,2) NOT NULL DEFAULT 0.00,
   `max_discount` DECIMAL(10,2) DEFAULT NULL,
   `usage_limit` INT(11) DEFAULT NULL,
+  `per_user_limit` INT(11) DEFAULT NULL,
+  `is_free_bypass` TINYINT(1) NOT NULL DEFAULT 0,
   `used_count` INT(11) NOT NULL DEFAULT 0,
   `valid_from` DATE DEFAULT NULL,
   `valid_until` DATE DEFAULT NULL,
