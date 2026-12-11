@@ -1,4 +1,6 @@
 <?php
+
+if (isset($_GET['ping'])) { header('Content-Type: application/json'); echo json_encode(['ok' => true]); exit; }
 /**
  * Ocayur Admin Portal - Coupons Management API
  */
