@@ -198,13 +198,21 @@ try {
         $packageById = [];
         $packageByName = [];
         if (billingTableExists($connection1, 'packages')) {
-            $pkgRes = mysqli_query($connection1, "SELECT id, package_id, package_name, assigned_doctor, assigned_doctor_2, price, enrollments, category, created_at FROM packages ORDER BY id ASC");
+            $pkgRes = mysqli_query($connection1, "SELECT * FROM packages ORDER BY id ASC");
             while ($pkgRow = mysqli_fetch_assoc($pkgRes)) {
+                $d1 = !empty($pkgRow['assigned_doctor_one']) ? trim((string)$pkgRow['assigned_doctor_one']) : trim((string)($pkgRow['assigned_doctor'] ?? ''));
+                $d2 = !empty($pkgRow['assign_doctor_two']) ? trim((string)$pkgRow['assign_doctor_two']) : trim((string)($pkgRow['assigned_doctor_2'] ?? ''));
+                $pkgRow['assigned_doctor'] = $d1;
+                $pkgRow['assigned_doctor_2'] = $d2;
                 $packagesList[] = $pkgRow;
                 $packageById[(int)$pkgRow['id']] = $pkgRow;
                 $pkgNameKey = mb_strtolower(trim((string)$pkgRow['package_name']));
                 if ($pkgNameKey !== '') {
                     $packageByName[$pkgNameKey] = $pkgRow;
+                    $cleanPkgKey = mb_strtolower(trim((string)preg_replace('/^Package\s+/i', '', (string)$pkgRow['package_name'])));
+                    if ($cleanPkgKey !== '' && !isset($packageByName[$cleanPkgKey])) {
+                        $packageByName[$cleanPkgKey] = $pkgRow;
+                    }
                 }
             }
         }
@@ -391,8 +399,76 @@ try {
         }
 
         // -------------------------------------------------------------
-        // 2. Doctor Financial Aggregations (Scenario 1 & 2)
+        // 2. Doctor Financial Aggregations (Transaction-backed + Breakdown)
         // -------------------------------------------------------------
+
+        // Index successful transactions for consultation & package amount lookup
+        $successTxnById = [];
+        $successPkgTxns = [];
+        $successConsultTxns = [];
+        foreach ($transactions as $tx) {
+            $stLower = strtolower(trim((string)($tx['payment_status'] ?? '')));
+            if (!in_array($stLower, ['success', 'paid', 'completed'], true)) {
+                continue;
+            }
+            $oid = strtoupper(trim((string)($tx['order_id'] ?? '')));
+            if ($oid !== '') {
+                $successTxnById[$oid] = $tx;
+            }
+            $sType = strtolower(trim((string)($tx['service_type'] ?? '')));
+            if ($sType === 'package' || $sType === 'programme') {
+                $successPkgTxns[] = $tx;
+            } elseif ($sType === 'consultation') {
+                $successConsultTxns[] = $tx;
+            }
+        }
+        $usedTxnIds = [];
+
+        $extractTxnRef = function ($notes) {
+            if (preg_match('/(?:Txn|Order)\s*:\s*([A-Za-z0-9_-]+)/i', (string)$notes, $m)) {
+                return strtoupper(trim($m[1]));
+            }
+            return '';
+        };
+
+        // Preload non-cancelled appointments (filtered by date if specified)
+        $appointmentsList = [];
+        $pkgApptTxnByPatient = []; // "phone|pkgKey" or "name|pkgKey" => txnid
+        if (billingTableExists($connection1, 'appointments')) {
+            $apptConds = ["COALESCE(status, 'Scheduled') != 'Cancelled'"];
+            $apptParams = [];
+            $apptTypes = '';
+            if (!empty($from_date)) {
+                $apptConds[] = "appointment_date >= ?";
+                $apptParams[] = $from_date;
+                $apptTypes .= 's';
+            }
+            if (!empty($to_date)) {
+                $apptConds[] = "appointment_date <= ?";
+                $apptParams[] = $to_date;
+                $apptTypes .= 's';
+            }
+            $apptSql = "SELECT id, appointment_id, patient_id, patient_name, doctor_id, doctor_name, package_name, service_type, appointment_date, notes
+                        FROM appointments WHERE " . implode(' AND ', $apptConds);
+            $apptStmt = mysqli_prepare($connection1, $apptSql);
+            if (!empty($apptParams)) {
+                mysqli_stmt_bind_param($apptStmt, $apptTypes, ...$apptParams);
+            }
+            mysqli_stmt_execute($apptStmt);
+            $apptRes = mysqli_stmt_get_result($apptStmt);
+            while ($aRow = mysqli_fetch_assoc($apptRes)) {
+                $appointmentsList[] = $aRow;
+                $ref = $extractTxnRef($aRow['notes'] ?? '');
+                if ($ref !== '' && isset($successTxnById[$ref])) {
+                    $aPkgKey = mb_strtolower(trim((string)preg_replace('/^Package\s+/i', '', (string)($aRow['package_name'] ?? ''))));
+                    $aPatId = (int)($aRow['patient_id'] ?? 0);
+                    if ($aPatId > 0 && $aPkgKey !== '') {
+                        $pkgApptTxnByPatient['id:' . $aPatId . '|' . $aPkgKey] = $ref;
+                    }
+                }
+            }
+            mysqli_stmt_close($apptStmt);
+        }
 
         // Preload patient_packages enrollments (filtered by date if specified)
         $hasPatientPackagesTable = billingTableExists($connection1, 'patient_packages');
@@ -400,7 +476,7 @@ try {
 
         // Track per-doctor package stats & which patients bought a package containing that doctor
         // Keyed by doctor_id (int)
-        $docPackageStats = []; // [doc_id => ['count' => int, 'amount' => float]]
+        $docPackageStats = []; // [doc_id => ['count' => int, 'amount' => float, 'items' => array]]
         $docPatientHasPackage = []; // [doc_id => [patient_key => true]]
 
         if ($hasPatientPackagesTable) {
@@ -417,7 +493,7 @@ try {
                 $ppParams[] = $to_date;
                 $ppTypes .= 's';
             }
-            $ppSql = "SELECT id, patient_id, patient_phone, package_id, package_name, doctor_id, doctor_name, price, booking_date, created_at
+            $ppSql = "SELECT id, booking_id, patient_id, patient_phone, package_id, package_name, doctor_id, doctor_name, price, booking_date, created_at
                       FROM patient_packages WHERE " . implode(' AND ', $ppConds);
 
             $ppStmt = mysqli_prepare($connection1, $ppSql);
@@ -430,30 +506,65 @@ try {
             while ($pp = mysqli_fetch_assoc($ppRes)) {
                 $patientPackagesCount++;
                 $pkgId = (int)($pp['package_id'] ?? 0);
-                $pkgNameKey = mb_strtolower(trim((string)($pp['package_name'] ?? '')));
+                $pkgNameRaw = trim((string)($pp['package_name'] ?? ''));
+                $pkgNameKey = mb_strtolower($pkgNameRaw);
+                $pkgCleanKey = mb_strtolower(trim((string)preg_replace('/^Package\s+/i', '', $pkgNameRaw)));
                 $matchedPkg = ($pkgId > 0 && isset($packageById[$pkgId]))
                     ? $packageById[$pkgId]
-                    : (($pkgNameKey !== '' && isset($packageByName[$pkgNameKey])) ? $packageByName[$pkgNameKey] : null);
+                    : (($pkgNameKey !== '' && isset($packageByName[$pkgNameKey]))
+                        ? $packageByName[$pkgNameKey]
+                        : (($pkgCleanKey !== '' && isset($packageByName[$pkgCleanKey])) ? $packageByName[$pkgCleanKey] : null));
 
-                $originalPrice = 0.0;
-                if ($matchedPkg && (float)$matchedPkg['price'] > 0) {
-                    $originalPrice = (float)$matchedPkg['price'];
-                } elseif ((float)$pp['price'] > 0) {
-                    $originalPrice = (float)$pp['price'];
-                }
-                $doctorShare = round($originalPrice * 0.40, 2);
+                // Resolve patient display name & phone for transaction matching
+                $pid = (int)($pp['patient_id'] ?? 0);
+                $ppPhone = normalizePhoneKey($pp['patient_phone'] ?? '');
+                $patRow = ($pid > 0 && isset($patientById[$pid]))
+                    ? $patientById[$pid]
+                    : (($ppPhone !== '' && isset($patientByPhone[$ppPhone])) ? $patientByPhone[$ppPhone] : null);
+                $patDisplayName = $patRow ? trim((string)$patRow['full_name']) : ('Patient #' . ($pid ?: $pp['id']));
+                $patNameKey = $patRow ? mb_strtolower(trim((string)$patRow['full_name'])) : '';
 
-                // Collect all doctors associated with this package
-                $involvedDocIds = [];
-                if (!empty($pp['doctor_id']) && (int)$pp['doctor_id'] > 0) {
-                    $involvedDocIds[(int)$pp['doctor_id']] = true;
-                }
-                if (!empty($pp['doctor_name']) && $pp['doctor_name'] !== '0') {
-                    $dKey = normalizeDocKey($pp['doctor_name']);
-                    if (isset($docNameToId[$dKey])) {
-                        $involvedDocIds[$docNameToId[$dKey]] = true;
+                // Match actual transaction amount if paid in-app
+                $matchedTxn = null;
+                if ($pid > 0 && $pkgCleanKey !== '' && isset($pkgApptTxnByPatient['id:' . $pid . '|' . $pkgCleanKey])) {
+                    $refId = $pkgApptTxnByPatient['id:' . $pid . '|' . $pkgCleanKey];
+                    if (isset($successTxnById[$refId]) && !isset($usedTxnIds[$refId])) {
+                        $matchedTxn = $successTxnById[$refId];
+                        $usedTxnIds[$refId] = true;
                     }
                 }
+                if (!$matchedTxn) {
+                    foreach ($successPkgTxns as $tx) {
+                        $oid = strtoupper(trim((string)($tx['order_id'] ?? '')));
+                        if ($oid === '' || isset($usedTxnIds[$oid])) continue;
+                        $txPhone = normalizePhoneKey($tx['patient_phone'] ?? '');
+                        $txPatKey = mb_strtolower(trim((string)($tx['patient_name'] ?? '')));
+                        $txPkgKey = mb_strtolower(trim((string)preg_replace('/^Package\s+/i', '', (string)($tx['item_title'] ?? ''))));
+                        $samePatient = ($ppPhone !== '' && $txPhone === $ppPhone) || ($patNameKey !== '' && $txPatKey === $patNameKey);
+                        $samePkg = ($pkgCleanKey !== '' && $txPkgKey !== '' && ($txPkgKey === $pkgCleanKey || strpos($txPkgKey, $pkgCleanKey) !== false || strpos($pkgCleanKey, $txPkgKey) !== false));
+                        if ($samePatient && $samePkg) {
+                            $matchedTxn = $tx;
+                            $usedTxnIds[$oid] = true;
+                            break;
+                        }
+                    }
+                }
+
+                if ($matchedTxn) {
+                    $paidPrice = (float)$matchedTxn['amount'];
+                    $pkgSource = 'Transaction';
+                    $pkgTxnId = $matchedTxn['order_id'];
+                } else {
+                    $paidPrice = (float)$pp['price'] > 0
+                        ? (float)$pp['price']
+                        : ($matchedPkg && (float)$matchedPkg['price'] > 0 ? (float)$matchedPkg['price'] : 0.0);
+                    $pkgSource = 'Backend / WhatsApp';
+                    $pkgTxnId = '';
+                }
+                $doctorShare = round($paidPrice * 0.40, 2);
+
+                // Collect all doctors associated with this package (prefer authoritative packages table)
+                $involvedDocIds = [];
                 if ($matchedPkg) {
                     foreach (['assigned_doctor', 'assigned_doctor_2'] as $col) {
                         if (!empty($matchedPkg[$col])) {
@@ -464,36 +575,57 @@ try {
                         }
                     }
                 }
+                if (empty($involvedDocIds) && !empty($pp['doctor_name']) && $pp['doctor_name'] !== '0') {
+                    foreach (explode(',', (string)$pp['doctor_name']) as $dPart) {
+                        $dKey = normalizeDocKey($dPart);
+                        if ($dKey !== '' && isset($docNameToId[$dKey])) {
+                            $involvedDocIds[$docNameToId[$dKey]] = true;
+                        }
+                    }
+                }
+                if (empty($involvedDocIds) && !empty($pp['doctor_id']) && (int)$pp['doctor_id'] > 0) {
+                    $involvedDocIds[(int)$pp['doctor_id']] = true;
+                }
 
                 // Resolve patient identifiers for Scenario 1 vs Scenario 2 matching
                 $patKeys = [];
-                if (!empty($pp['patient_id']) && (int)$pp['patient_id'] > 0) {
-                    $pid = (int)$pp['patient_id'];
+                if ($pid > 0) {
                     $patKeys[] = 'id:' . $pid;
-                    if (isset($patientById[$pid])) {
-                        $pName = mb_strtolower(trim((string)$patientById[$pid]['full_name']));
-                        $pPhone = normalizePhoneKey($patientById[$pid]['phone_number'] ?? '');
+                    if ($patRow) {
+                        $pName = mb_strtolower(trim((string)$patRow['full_name']));
+                        $pPhone = normalizePhoneKey($patRow['phone_number'] ?? '');
                         if ($pName !== '') $patKeys[] = 'name:' . $pName;
                         if ($pPhone !== '') $patKeys[] = 'phone:' . $pPhone;
                     }
                 }
-                $ppPhone = normalizePhoneKey($pp['patient_phone'] ?? '');
                 if ($ppPhone !== '') {
                     $patKeys[] = 'phone:' . $ppPhone;
                     if (isset($patientByPhone[$ppPhone])) {
-                        $patRow = $patientByPhone[$ppPhone];
-                        $patKeys[] = 'id:' . (int)$patRow['id'];
-                        $pName = mb_strtolower(trim((string)$patRow['full_name']));
-                        if ($pName !== '') $patKeys[] = 'name:' . $pName;
+                        $patRow2 = $patientByPhone[$ppPhone];
+                        $patKeys[] = 'id:' . (int)$patRow2['id'];
+                        $pName2 = mb_strtolower(trim((string)$patRow2['full_name']));
+                        if ($pName2 !== '') $patKeys[] = 'name:' . $pName2;
                     }
                 }
 
+                $bookingDateStr = !empty($pp['booking_date']) ? $pp['booking_date'] : substr((string)($pp['created_at'] ?? ''), 0, 10);
+
                 foreach (array_keys($involvedDocIds) as $dId) {
                     if (!isset($docPackageStats[$dId])) {
-                        $docPackageStats[$dId] = ['count' => 0, 'amount' => 0.0];
+                        $docPackageStats[$dId] = ['count' => 0, 'amount' => 0.0, 'items' => []];
                     }
                     $docPackageStats[$dId]['count']++;
                     $docPackageStats[$dId]['amount'] += $doctorShare;
+                    $docPackageStats[$dId]['items'][] = [
+                        'booking_id' => $pp['booking_id'] ?: ('#' . $pp['id']),
+                        'package_name' => $pkgNameRaw,
+                        'patient_name' => $patDisplayName,
+                        'booking_date' => $bookingDateStr,
+                        'paid_amount' => round($paidPrice, 2),
+                        'doctor_share' => $doctorShare,
+                        'source' => $pkgSource,
+                        'txnid' => $pkgTxnId
+                    ];
 
                     if (!isset($docPatientHasPackage[$dId])) {
                         $docPatientHasPackage[$dId] = [];
@@ -525,42 +657,12 @@ try {
                 }
                 foreach (array_keys($involvedDocIds) as $dId) {
                     if (!isset($docPackageStats[$dId])) {
-                        $docPackageStats[$dId] = ['count' => 0, 'amount' => 0.0];
+                        $docPackageStats[$dId] = ['count' => 0, 'amount' => 0.0, 'items' => []];
                     }
                     $docPackageStats[$dId]['count'] += $enrolls;
                     $docPackageStats[$dId]['amount'] += $pkgShare;
                 }
             }
-        }
-
-        // Preload non-cancelled appointments (filtered by date if specified)
-        $appointmentsList = [];
-        if (billingTableExists($connection1, 'appointments')) {
-            $apptConds = ["COALESCE(status, 'Scheduled') != 'Cancelled'"];
-            $apptParams = [];
-            $apptTypes = '';
-            if (!empty($from_date)) {
-                $apptConds[] = "appointment_date >= ?";
-                $apptParams[] = $from_date;
-                $apptTypes .= 's';
-            }
-            if (!empty($to_date)) {
-                $apptConds[] = "appointment_date <= ?";
-                $apptParams[] = $to_date;
-                $apptTypes .= 's';
-            }
-            $apptSql = "SELECT id, patient_id, patient_name, doctor_id, doctor_name, package_name, service_type, appointment_date
-                        FROM appointments WHERE " . implode(' AND ', $apptConds);
-            $apptStmt = mysqli_prepare($connection1, $apptSql);
-            if (!empty($apptParams)) {
-                mysqli_stmt_bind_param($apptStmt, $apptTypes, ...$apptParams);
-            }
-            mysqli_stmt_execute($apptStmt);
-            $apptRes = mysqli_stmt_get_result($apptStmt);
-            while ($aRow = mysqli_fetch_assoc($apptRes)) {
-                $appointmentsList[] = $aRow;
-            }
-            mysqli_stmt_close($apptStmt);
         }
 
         // Compute Doctor Financial Summary for each doctor
@@ -572,11 +674,22 @@ try {
 
             $consult_count = 0;
             $consult_amount = 0.0;
+            $consult_breakdown = [];
 
             foreach ($appointmentsList as $appt) {
                 $apptDocId = (int)($appt['doctor_id'] ?? 0);
-                $apptDocKey = normalizeDocKey($appt['doctor_name'] ?? '');
-                $isForThisDoc = ($apptDocId > 0 && $apptDocId === $doc_id) || ($apptDocKey !== '' && $apptDocKey === $doc_name_key);
+                $apptDocRaw = trim((string)($appt['doctor_name'] ?? ''));
+                $isForThisDoc = false;
+                if ($apptDocRaw !== '') {
+                    foreach (explode(',', $apptDocRaw) as $dPart) {
+                        if (normalizeDocKey($dPart) === $doc_name_key) {
+                            $isForThisDoc = true;
+                            break;
+                        }
+                    }
+                } elseif ($apptDocId > 0 && $apptDocId === $doc_id) {
+                    $isForThisDoc = true;
+                }
                 if (!$isForThisDoc) {
                     continue;
                 }
@@ -611,7 +724,7 @@ try {
 
                 // Also check if appointment itself is a Package Consultation for a package assigned to this doctor
                 if (!$hasPackageWithDoc && stripos((string)($appt['service_type'] ?? ''), 'Package') !== false) {
-                    $apptPkgKey = mb_strtolower(trim((string)($appt['package_name'] ?? '')));
+                    $apptPkgKey = mb_strtolower(trim((string)preg_replace('/^Package\s+/i', '', (string)($appt['package_name'] ?? ''))));
                     if ($apptPkgKey !== '' && isset($packageByName[$apptPkgKey])) {
                         $mp = $packageByName[$apptPkgKey];
                         if (normalizeDocKey($mp['assigned_doctor'] ?? '') === $doc_name_key ||
@@ -621,15 +734,55 @@ try {
                     }
                 }
 
-                // Scenario 1: consulted + got package with doctor -> 0 consultation amount
-                // Scenario 2: only consultation with doctor -> 500 consultation amount
+                $apptTxnAmt = 0.0;
+                $apptSource = 'Included in Package';
+                $apptTxnId = '';
+
                 if (!$hasPackageWithDoc) {
-                    $consult_amount += 500.0;
+                    $matchedConsultTxn = null;
+                    $ref = $extractTxnRef($appt['notes'] ?? '');
+                    if ($ref !== '' && isset($successTxnById[$ref])) {
+                        $matchedConsultTxn = $successTxnById[$ref];
+                        $usedTxnIds[$ref] = true;
+                    }
+                    if (!$matchedConsultTxn) {
+                        foreach ($successConsultTxns as $tx) {
+                            $oid = strtoupper(trim((string)($tx['order_id'] ?? '')));
+                            if ($oid === '' || isset($usedTxnIds[$oid])) continue;
+                            $txPatKey = mb_strtolower(trim((string)($tx['patient_name'] ?? '')));
+                            $txDocKey = normalizeDocKey(preg_replace('/^Consultation\s+/i', '', (string)($tx['item_title'] ?? '')));
+                            if ($txDocKey === $doc_name_key && $txPatKey !== '' && $txPatKey === $apptPatNameKey && ($tx['transaction_date'] ?? '') === ($appt['appointment_date'] ?? '')) {
+                                $matchedConsultTxn = $tx;
+                                $usedTxnIds[$oid] = true;
+                                break;
+                            }
+                        }
+                    }
+                    if ($matchedConsultTxn) {
+                        $apptTxnAmt = round((float)$matchedConsultTxn['amount'], 2);
+                        $apptSource = 'Transaction';
+                        $apptTxnId = $matchedConsultTxn['order_id'];
+                    } else {
+                        $apptTxnAmt = 500.0;
+                        $apptSource = 'Offline / Default';
+                    }
+                    $consult_amount += $apptTxnAmt;
                 }
+
+                $consult_breakdown[] = [
+                    'appointment_id' => $appt['appointment_id'] ?: ('#' . $appt['id']),
+                    'patient_name' => $appt['patient_name'] ?: 'Patient',
+                    'date' => $appt['appointment_date'] ?: '',
+                    'service_type' => $appt['service_type'] ?: 'Consultation',
+                    'amount' => $apptTxnAmt,
+                    'source' => $apptSource,
+                    'txnid' => $apptTxnId
+                ];
             }
 
             $pkg_number = $docPackageStats[$doc_id]['count'] ?? 0;
             $pkg_amount = round((float)($docPackageStats[$doc_id]['amount'] ?? 0.0), 2);
+            $consult_amount = round($consult_amount, 2);
             $total_amt = round($consult_amount + $pkg_amount, 2);
 
             $doctor_pricing[] = [
@@ -640,7 +793,9 @@ try {
                 'package_number' => $pkg_number,
                 'consultant_amount' => $consult_amount,
                 'package_amount' => $pkg_amount,
-                'total_amount' => $total_amt
+                'total_amount' => $total_amt,
+                'consultations_breakdown' => $consult_breakdown,
+                'packages_breakdown' => $docPackageStats[$doc_id]['items'] ?? []
             ];
         }
 

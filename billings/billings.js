@@ -602,19 +602,35 @@ document.addEventListener('DOMContentLoaded', () => {
       grandDoctorAmount += Number(d.total_amount) || 0;
     });
 
-    const rowsHtml = pageItems.map(d => `
+    const rowsHtml = pageItems.map((d, rowIdx) => `
       <tr>
         <td class="col-index">${d.display_no || d.no}</td>
         <td style="font-weight: 600; color: #1e293b;">${escapeHtml(d.doctor_name)}</td>
         <td>${d.consultant_number}</td>
         <td>${d.package_number}</td>
-        <td class="td-amount">${formatINR(d.consultant_amount)}</td>
-        <td class="td-amount">${formatINR(d.package_amount)}</td>
+        <td class="td-amount">
+          <span>${formatINR(d.consultant_amount)}</span>
+          <button type="button" class="breakdown-info-btn" data-doc-id="${d.doctor_id || ''}" data-doc-name="${escapeHtml(d.doctor_name)}" data-type="consultations" title="View consultations breakdown" style="margin-left: 6px; width: 18px; height: 18px; border-radius: 50%; border: 1px solid #cbd5e1; background: #f8fafc; color: #475569; font-size: 11px; font-weight: 700; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; vertical-align: middle; padding: 0;">i</button>
+        </td>
+        <td class="td-amount">
+          <span>${formatINR(d.package_amount)}</span>
+          <button type="button" class="breakdown-info-btn" data-doc-id="${d.doctor_id || ''}" data-doc-name="${escapeHtml(d.doctor_name)}" data-type="packages" title="View packages breakdown" style="margin-left: 6px; width: 18px; height: 18px; border-radius: 50%; border: 1px solid #cbd5e1; background: #f8fafc; color: #475569; font-size: 11px; font-weight: 700; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; vertical-align: middle; padding: 0;">i</button>
+        </td>
         <td class="td-amount highlight">${formatINR(d.total_amount)}</td>
       </tr>
     `).join('');
 
     doctorTableBody.innerHTML = rowsHtml;
+
+    doctorTableBody.querySelectorAll('.breakdown-info-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const docId = btn.getAttribute('data-doc-id');
+        const docName = btn.getAttribute('data-doc-name');
+        const type = btn.getAttribute('data-type');
+        const docObj = items.find(x => (docId && String(x.doctor_id) === String(docId)) || x.doctor_name === docName);
+        if (docObj) showDoctorBreakdownModal(docObj, type);
+      });
+    });
 
     if (doctorTableFoot) {
       doctorTableFoot.innerHTML = `
@@ -628,6 +644,103 @@ document.addEventListener('DOMContentLoaded', () => {
         </tr>
       `;
     }
+  }
+
+  function showDoctorBreakdownModal(docData, type) {
+    const existing = document.getElementById('doctorBreakdownModalOverlay');
+    if (existing) existing.remove();
+
+    const isConsult = type === 'consultations';
+    const list = isConsult ? (docData.consultations_breakdown || []) : (docData.packages_breakdown || []);
+    const titleText = isConsult
+      ? `${docData.doctor_name} — Consultations Breakdown`
+      : `${docData.doctor_name} — Packages Breakdown`;
+
+    const sourceBadge = (src, txnid) => {
+      if (src === 'Transaction') {
+        return `<span style="background:#dcfce7;color:#166534;padding:2px 8px;border-radius:999px;font-size:0.72rem;font-weight:600;">Transaction${txnid ? ': ' + escapeHtml(txnid) : ''}</span>`;
+      }
+      if (src === 'Backend / WhatsApp') {
+        return `<span style="background:#fef3c7;color:#92400e;padding:2px 8px;border-radius:999px;font-size:0.72rem;font-weight:600;">Backend / WhatsApp</span>`;
+      }
+      if (src === 'Included in Package') {
+        return `<span style="background:#e0e7ff;color:#3730a3;padding:2px 8px;border-radius:999px;font-size:0.72rem;font-weight:600;">Included in Package</span>`;
+      }
+      return `<span style="background:#f1f5f9;color:#475569;padding:2px 8px;border-radius:999px;font-size:0.72rem;font-weight:600;">${escapeHtml(src || 'Other')}</span>`;
+    };
+
+    const bodyHtml = list.length === 0
+      ? `<p style="margin: 16px 0; text-align: center; color: #64748b; font-size: 0.9rem;">No ${isConsult ? 'consultations' : 'packages'} recorded for this doctor in the selected range.</p>`
+      : isConsult
+        ? `
+          <table style="width:100%; border-collapse:collapse; font-size:0.84rem;">
+            <thead>
+              <tr style="background:#f8fafc; border-bottom:1px solid #e2e8f0; text-align:left; color:#475569;">
+                <th style="padding:8px 10px;">Appointment</th>
+                <th style="padding:8px 10px;">Patient</th>
+                <th style="padding:8px 10px;">Date</th>
+                <th style="padding:8px 10px;">Source</th>
+                <th style="padding:8px 10px; text-align:right;">Amount</th>
+              </tr>
+            </thead>
+            <tbody>
+              ${list.map(it => `
+                <tr style="border-bottom:1px solid #f1f5f9;">
+                  <td style="padding:8px 10px; font-weight:600; color:#334155;">${escapeHtml(it.appointment_id)}</td>
+                  <td style="padding:8px 10px;">${escapeHtml(it.patient_name)}</td>
+                  <td style="padding:8px 10px; color:#64748b;">${escapeHtml(it.date || '-')}</td>
+                  <td style="padding:8px 10px;">${sourceBadge(it.source, it.txnid)}</td>
+                  <td style="padding:8px 10px; text-align:right; font-weight:600;">${formatINR(it.amount)}</td>
+                </tr>
+              `).join('')}
+            </tbody>
+          </table>
+        `
+        : `
+          <table style="width:100%; border-collapse:collapse; font-size:0.84rem;">
+            <thead>
+              <tr style="background:#f8fafc; border-bottom:1px solid #e2e8f0; text-align:left; color:#475569;">
+                <th style="padding:8px 10px;">Package</th>
+                <th style="padding:8px 10px;">Patient</th>
+                <th style="padding:8px 10px;">Date</th>
+                <th style="padding:8px 10px;">Source</th>
+                <th style="padding:8px 10px; text-align:right;">Paid</th>
+                <th style="padding:8px 10px; text-align:right;">Doc Share (40%)</th>
+              </tr>
+            </thead>
+            <tbody>
+              ${list.map(it => `
+                <tr style="border-bottom:1px solid #f1f5f9;">
+                  <td style="padding:8px 10px; font-weight:600; color:#334155;">${escapeHtml(it.package_name)} <span style="color:#94a3b8;font-weight:400;">(${escapeHtml(it.booking_id)})</span></td>
+                  <td style="padding:8px 10px;">${escapeHtml(it.patient_name)}</td>
+                  <td style="padding:8px 10px; color:#64748b;">${escapeHtml(it.booking_date || '-')}</td>
+                  <td style="padding:8px 10px;">${sourceBadge(it.source, it.txnid)}</td>
+                  <td style="padding:8px 10px; text-align:right;">${formatINR(it.paid_amount)}</td>
+                  <td style="padding:8px 10px; text-align:right; font-weight:600; color:#6936f5;">${formatINR(it.doctor_share)}</td>
+                </tr>
+              `).join('')}
+            </tbody>
+          </table>
+        `;
+
+    const overlay = document.createElement('div');
+    overlay.id = 'doctorBreakdownModalOverlay';
+    overlay.style.cssText = 'position:fixed; inset:0; background:rgba(15,23,42,0.55); backdrop-filter:blur(3px); z-index:9999; display:flex; align-items:center; justify-content:center; padding:16px;';
+    overlay.innerHTML = `
+      <div style="background:#fff; border-radius:14px; width:100%; max-width:780px; max-height:85vh; display:flex; flex-direction:column; box-shadow:0 24px 48px rgba(15,23,42,0.22); overflow:hidden;">
+        <div style="display:flex; align-items:center; justify-content:space-between; padding:16px 20px; border-bottom:1px solid #e2e8f0;">
+          <div>
+            <h3 style="margin:0; font-size:1.05rem; color:#1e293b;">${escapeHtml(titleText)}</h3>
+            <p style="margin:2px 0 0; font-size:0.8rem; color:#64748b;">Total: ${isConsult ? formatINR(docData.consultant_amount) : formatINR(docData.package_amount)}</p>
+          </div>
+          <button type="button" id="closeBreakdownModalBtn" style="background:#f1f5f9; border:none; width:30px; height:30px; border-radius:50%; cursor:pointer; font-size:18px; color:#475569;">&times;</button>
+        </div>
+        <div style="padding:16px 20px; overflow:auto;">${bodyHtml}</div>
+      </div>
+    `;
+    document.body.appendChild(overlay);
+    overlay.querySelector('#closeBreakdownModalBtn')?.addEventListener('click', () => overlay.remove());
+    overlay.addEventListener('click', (e) => { if (e.target === overlay) overlay.remove(); });
   }
 
   // Render Table 3: Patient Prakruti & Consultations
