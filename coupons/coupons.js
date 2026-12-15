@@ -18,6 +18,14 @@ document.addEventListener('DOMContentLoaded', () => {
 
   const esc = (s) => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 
+  let editingCouponId = null;
+  let couponsById = new Map();
+
+  const couponFormCard = document.getElementById('couponFormCard');
+  const couponFormHeading = document.getElementById('couponFormHeading');
+  const btnSaveCoupon = document.getElementById('btnSaveCoupon');
+  const btnCancelEdit = document.getElementById('btnCancelEdit');
+
   const couponCodeInput = document.getElementById('couponCode');
   const btnGenCode = document.getElementById('btnGenCode');
   if (btnGenCode && couponCodeInput) {
@@ -41,6 +49,7 @@ document.addEventListener('DOMContentLoaded', () => {
       }
 
       const list = Array.isArray(data.coupons) ? data.coupons : [];
+      couponsById = new Map(list.map(c => [Number(c.id), c]));
       if (list.length === 0) {
         tbody.innerHTML = '<tr><td colspan="9" style="text-align:center;color:#64748b;padding:24px;">No coupons generated yet.</td></tr>';
       } else {
@@ -62,6 +71,7 @@ document.addEventListener('DOMContentLoaded', () => {
               <td>${esc(c.valid_until || 'No expiry')}</td>
               <td>${badge}</td>
               <td style="display:flex;gap:6px;">
+                <button type="button" class="btn-sm btn-sm-edit" onclick="editCoupon(${c.id})">Edit</button>
                 <button type="button" class="btn-sm" onclick="toggleCouponStatus(${c.id}, '${nextStatus}')">${c.status === 'Active' ? 'Disable' : 'Enable'}</button>
                 <button type="button" class="btn-sm btn-sm-danger" onclick="deleteCoupon(${c.id}, '${esc(c.code)}')">Delete</button>
               </td>
@@ -93,6 +103,45 @@ document.addEventListener('DOMContentLoaded', () => {
     }
   }
 
+  function resetEditMode() {
+    editingCouponId = null;
+    if (form) form.reset();
+    if (couponFormHeading) couponFormHeading.textContent = 'Generate New Coupon';
+    if (btnSaveCoupon) btnSaveCoupon.textContent = 'Create Coupon';
+    if (btnCancelEdit) btnCancelEdit.style.display = 'none';
+  }
+
+  if (btnCancelEdit) {
+    btnCancelEdit.addEventListener('click', resetEditMode);
+  }
+
+  window.editCoupon = (id) => {
+    const c = couponsById.get(Number(id));
+    if (!c) return;
+    editingCouponId = Number(c.id);
+
+    document.getElementById('couponCode').value = c.code || '';
+    document.getElementById('couponTitle').value = c.title || '';
+    document.getElementById('couponType').value = c.discount_type || 'percent';
+    document.getElementById('couponValue').value = c.discount_value ?? '';
+    document.getElementById('couponTarget').value = c.applicable_to || 'all';
+    document.getElementById('couponMinAmount').value = c.min_amount ?? 0;
+    document.getElementById('couponMaxDiscount').value = c.max_discount ?? '';
+    document.getElementById('couponUsageLimit').value = c.usage_limit ?? '';
+    document.getElementById('couponPerUserLimit').value = c.per_user_limit ?? '';
+    document.getElementById('couponValidUntil').value = c.valid_until ? String(c.valid_until).slice(0, 10) : '';
+    const freeBypassEl = document.getElementById('couponFreeBypass');
+    if (freeBypassEl) freeBypassEl.checked = Boolean(c.is_free_bypass);
+
+    if (couponFormHeading) couponFormHeading.textContent = `Edit Coupon: ${c.code}`;
+    if (btnSaveCoupon) btnSaveCoupon.textContent = 'Update Coupon';
+    if (btnCancelEdit) btnCancelEdit.style.display = 'inline-block';
+
+    if (couponFormCard) {
+      couponFormCard.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }
+  };
+
   window.toggleCouponStatus = async (id, status) => {
     const res = await fetch('../api/coupons.php', {
       method: 'POST',
@@ -120,15 +169,17 @@ document.addEventListener('DOMContentLoaded', () => {
   if (form) {
     form.addEventListener('submit', async (e) => {
       e.preventDefault();
-      const btn = document.getElementById('btnSaveCoupon');
+      const btn = btnSaveCoupon || document.getElementById('btnSaveCoupon');
+      const isEdit = editingCouponId !== null;
       btn.disabled = true;
-      btn.textContent = 'Saving...';
+      btn.textContent = isEdit ? 'Updating...' : 'Saving...';
       try {
         const res = await fetch('../api/coupons.php', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({
-            action: 'create',
+            action: isEdit ? 'update' : 'create',
+            id: isEdit ? editingCouponId : undefined,
             code: document.getElementById('couponCode').value.trim().toUpperCase(),
             title: document.getElementById('couponTitle').value.trim(),
             discount_type: document.getElementById('couponType').value,
@@ -144,16 +195,16 @@ document.addEventListener('DOMContentLoaded', () => {
         });
         const data = await res.json();
         if (data.success) {
-          form.reset();
+          resetEditMode();
           loadCoupons();
         } else {
-          alert(data.message || 'Could not create coupon.');
+          alert(data.message || `Could not ${isEdit ? 'update' : 'create'} coupon.`);
         }
       } catch (err) {
-        alert('Error creating coupon: ' + err.message);
+        alert(`Error ${isEdit ? 'updating' : 'creating'} coupon: ` + err.message);
       } finally {
         btn.disabled = false;
-        btn.textContent = 'Create Coupon';
+        btn.textContent = editingCouponId !== null ? 'Update Coupon' : 'Create Coupon';
       }
     });
   }

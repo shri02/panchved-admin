@@ -23,6 +23,8 @@
       .coupons-table th { text-align: left; padding: 10px 12px; border-bottom: 1.5px solid #e2e8f0; color: #475569; font-weight: 700; background: #f8fafc; }
       .coupons-table td { padding: 11px 12px; border-bottom: 1px solid #f1f5f9; color: #1e293b; vertical-align: middle; }
       .btn-sm { padding: 5px 10px; border-radius: 6px; font-size: 0.78rem; font-weight: 600; cursor: pointer; border: 1px solid #cbd5e1; background: #ffffff; color: #334155; }
+      .btn-sm-edit { border-color: #d6c5b3; background: #faf6ee; color: #723f1e; }
+      .btn-sm-edit:hover { background: #f3eadc; }
       .btn-sm-danger { border-color: #fecaca; background: #fef2f2; color: #dc2626; }
     </style>
   </head>
@@ -202,8 +204,8 @@
           </a>
         </header>
 
-        <section class="coupon-card">
-          <h2 style="margin: 0 0 14px; font-size: 1.05rem; color: #1e293b;">Generate New Coupon</h2>
+        <section class="coupon-card" id="couponFormCard">
+          <h2 id="couponFormHeading" style="margin: 0 0 14px; font-size: 1.05rem; color: #1e293b;">Generate New Coupon</h2>
           <form id="createCouponForm">
             <div class="coupon-grid">
               <div class="coupon-field">
@@ -263,7 +265,8 @@
                 </label>
               </div>
             </div>
-            <div style="margin-top: 16px; display: flex; justify-content: flex-end;">
+            <div style="margin-top: 16px; display: flex; justify-content: flex-end; gap: 10px; align-items: center;">
+              <button type="button" id="btnCancelEdit" class="btn-sm" style="display: none; padding: 9px 16px; font-size: 0.85rem;">Cancel Edit</button>
               <button type="submit" id="btnSaveCoupon" style="padding: 10px 22px; border-radius: 8px; border: none; background: #484831; color: #ffffff; font-weight: 700; cursor: pointer;">Create Coupon</button>
             </div>
           </form>
