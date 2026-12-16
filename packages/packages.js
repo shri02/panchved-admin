@@ -175,9 +175,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
   async function loadDoctorsList() {
     const addDoctor1 = document.getElementById('addPkgDoctor1');
-    const addDoctor2 = document.getElementById('addPkgDoctor2');
     const editDoctor1 = document.getElementById('editPkgDoctor1');
-    const editDoctor2 = document.getElementById('editPkgDoctor2');
 
     try {
       // Query doctors directly from the database API without any static fallbacks
@@ -204,26 +202,16 @@ document.addEventListener('DOMContentLoaded', () => {
       cachedDoctors = [];
     }
 
-    // Populate Add Selects
+    // Populate Add Select
     if (addDoctor1) {
       populateDoctorSelect(addDoctor1, addDoctor1.value, '', false);
     }
-    if (addDoctor2) {
-      populateDoctorSelect(addDoctor2, addDoctor2.value, addDoctor1 ? addDoctor1.value : '', true);
-    }
 
-    // Populate Edit Selects
+    // Populate Edit Select
     if (editDoctor1) {
       populateDoctorSelect(editDoctor1, editDoctor1.value, '', false);
     }
-    if (editDoctor2) {
-      populateDoctorSelect(editDoctor2, editDoctor2.value, editDoctor1 ? editDoctor1.value : '', true);
-    }
   }
-
-  // Set up dynamic exclusion listeners for Doctor 1 -> Doctor 2
-  setupDoctorDropdownPair(document.getElementById('addPkgDoctor1'), document.getElementById('addPkgDoctor2'));
-  setupDoctorDropdownPair(document.getElementById('editPkgDoctor1'), document.getElementById('editPkgDoctor2'));
 
   if (openAddPackageBtn) {
     openAddPackageBtn.addEventListener('click', async () => {
@@ -232,9 +220,7 @@ document.addEventListener('DOMContentLoaded', () => {
       if (fn) fn.textContent = '';
       await loadDoctorsList();
       const addDoc1 = document.getElementById('addPkgDoctor1');
-      const addDoc2 = document.getElementById('addPkgDoctor2');
       if (addDoc1) populateDoctorSelect(addDoc1, '', '', false);
-      if (addDoc2) populateDoctorSelect(addDoc2, '', '', true);
       switchView(addPackageView);
     });
   }
@@ -823,7 +809,7 @@ document.addEventListener('DOMContentLoaded', () => {
       const pkgName = document.getElementById('addPkgName')?.value.trim() || '';
       const category = document.getElementById('addPkgCategory')?.value.trim() || '';
       const assignDoctor1 = document.getElementById('addPkgDoctor1')?.value.trim() || '';
-      const assignDoctor2 = document.getElementById('addPkgDoctor2')?.value.trim() || '';
+      const assignDoctor2 = '';
       const price = document.getElementById('addPkgPrice')?.value.trim() || '';
       const duration = document.getElementById('addPkgDuration')?.value.trim() || '';
       const shortDesc = document.getElementById('addPkgShortDesc')?.value.trim() || '';
@@ -1125,9 +1111,7 @@ document.addEventListener('DOMContentLoaded', () => {
         if (initDoc2 === '-') initDoc2 = '';
 
         const editDoc1El = document.getElementById('editPkgDoctor1');
-        const editDoc2El = document.getElementById('editPkgDoctor2');
         if (editDoc1El) populateDoctorSelect(editDoc1El, initDoc1, '', false);
-        if (editDoc2El) populateDoctorSelect(editDoc2El, initDoc2, initDoc1, true);
 
         // Populate initially from row attributes
         setVal('editPkgName', currentTargetRow.getAttribute('data-name') || '');
@@ -1193,7 +1177,6 @@ document.addEventListener('DOMContentLoaded', () => {
             if (dbDoc2 === '-') dbDoc2 = '';
 
             if (editDoc1El) populateDoctorSelect(editDoc1El, dbDoc1, '', false);
-            if (editDoc2El) populateDoctorSelect(editDoc2El, dbDoc2, dbDoc1, true);
 
             setVal('editPkgName', pkg.package_name);
             setVal('editPkgCategory', pkg.category);
@@ -1225,7 +1208,7 @@ document.addEventListener('DOMContentLoaded', () => {
       const pkgName = document.getElementById('editPkgName')?.value.trim() || '';
       const category = document.getElementById('editPkgCategory')?.value.trim() || '';
       const assignDoctor1 = document.getElementById('editPkgDoctor1')?.value.trim() || '';
-      const assignDoctor2 = document.getElementById('editPkgDoctor2')?.value.trim() || '';
+      const assignDoctor2 = '';
       const price = document.getElementById('editPkgPrice')?.value.trim() || '';
       const duration = document.getElementById('editPkgDuration')?.value.trim() || '';
       const shortDesc = document.getElementById('editPkgShortDesc')?.value.trim() || '';
