@@ -69,8 +69,8 @@ $expertise = trim((string) ($data['expertise'] ?? ''));
 $area = trim((string) ($data['area'] ?? ''));
 $registration_number = trim((string) ($data['registration_number'] ?? $data['registrationNumber'] ?? $data['regNumber'] ?? ''));
 $hpr_registration_number = trim((string) ($data['hpr_registration_number'] ?? $data['hprNumber'] ?? $data['hprRegNumber'] ?? ''));
-$start_time_input = trim((string) ($data['start_time'] ?? $data['startTime'] ?? '09:00'));
-$end_time_input = trim((string) ($data['end_time'] ?? $data['endTime'] ?? '17:00'));
+$start_time_input = trim((string) ($data['start_time'] ?? $data['startTime'] ?? ''));
+$end_time_input = trim((string) ($data['end_time'] ?? $data['endTime'] ?? ''));
 $about = trim((string) ($data['about'] ?? ''));
 $allow_consultations = isset($data['allow_consultations']) ? ((int)$data['allow_consultations'] === 0 ? 0 : 1) : (isset($data['allowConsultations']) ? ((int)$data['allowConsultations'] === 0 ? 0 : 1) : 1);
 $status = trim((string) ($data['status'] ?? 'Active'));
@@ -105,8 +105,8 @@ $referral_code = ($input_code !== '') ? $input_code : generateDoctorReferralCode
 $studies = trim((string) ($data['studies'] ?? $data['qualification'] ?? ''));
 $profession = trim((string) ($data['profession'] ?? ''));
 
-// Format Start Time and End Time
-$start_time = '09:00:00';
+// Format Start Time and End Time (optional when Workshop Only)
+$start_time = ($allow_consultations === 0) ? null : '09:00:00';
 if ($start_time_input !== '') {
     $st_time = strtotime($start_time_input);
     if ($st_time !== false) {
@@ -114,7 +114,7 @@ if ($start_time_input !== '') {
     }
 }
 
-$end_time = '17:00:00';
+$end_time = ($allow_consultations === 0) ? null : '17:00:00';
 if ($end_time_input !== '') {
     $et_time = strtotime($end_time_input);
     if ($et_time !== false) {

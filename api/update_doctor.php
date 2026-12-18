@@ -110,8 +110,8 @@ $start_time_input = trim((string) ($data['start_time'] ?? $data['startTime'] ?? 
 $end_time_input = trim((string) ($data['end_time'] ?? $data['endTime'] ?? ($existing_doctor['end_time'] ?? '17:00:00')));
 $status = trim((string) ($data['status'] ?? $existing_doctor['status']));
 
-// Format Start Time and End Time
-$start_time = !empty($existing_doctor['start_time']) ? $existing_doctor['start_time'] : '09:00:00';
+// Format Start Time and End Time (optional when Workshop Only)
+$start_time = ($allow_consultations === 0 && $start_time_input === '') ? null : (!empty($existing_doctor['start_time']) ? $existing_doctor['start_time'] : '09:00:00');
 if ($start_time_input !== '') {
     $st_time = strtotime($start_time_input);
     if ($st_time !== false) {
@@ -119,7 +119,7 @@ if ($start_time_input !== '') {
     }
 }
 
-$end_time = !empty($existing_doctor['end_time']) ? $existing_doctor['end_time'] : '17:00:00';
+$end_time = ($allow_consultations === 0 && $end_time_input === '') ? null : (!empty($existing_doctor['end_time']) ? $existing_doctor['end_time'] : '17:00:00');
 if ($end_time_input !== '') {
     $et_time = strtotime($end_time_input);
     if ($et_time !== false) {

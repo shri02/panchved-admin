@@ -378,6 +378,25 @@ document.addEventListener('DOMContentLoaded', () => {
     }
   }
 
+  function syncScheduleRequirement(prefix, allowVal) {
+    const isWorkshopOnly = String(allowVal) === '0';
+    const startEl = document.getElementById(`${prefix}StartTime`);
+    const endEl = document.getElementById(`${prefix}EndTime`);
+    const startStar = document.getElementById(`${prefix}StartTimeStar`);
+    const endStar = document.getElementById(`${prefix}EndTimeStar`);
+    if (startEl) startEl.required = !isWorkshopOnly;
+    if (endEl) endEl.required = !isWorkshopOnly;
+    if (startStar) startStar.style.display = isWorkshopOnly ? 'none' : '';
+    if (endStar) endStar.style.display = isWorkshopOnly ? 'none' : '';
+  }
+
+  document.querySelectorAll('input[name="addAllowConsultations"]').forEach((radio) => {
+    radio.addEventListener('change', () => syncScheduleRequirement('add', radio.value));
+  });
+  document.querySelectorAll('input[name="editAllowConsultations"]').forEach((radio) => {
+    radio.addEventListener('change', () => syncScheduleRequirement('edit', radio.value));
+  });
+
   if (openAddDoctorBtn) {
     openAddDoctorBtn.addEventListener('click', () => {
       if (addDoctorForm) addDoctorForm.reset();
@@ -893,6 +912,7 @@ document.addEventListener('DOMContentLoaded', () => {
         editAllowYes.checked = rowAllowConsultations === '1';
         editAllowNo.checked = rowAllowConsultations === '0';
       }
+      syncScheduleRequirement('edit', rowAllowConsultations);
 
       showView(editDoctorView);
 
@@ -1115,12 +1135,15 @@ document.addEventListener('DOMContentLoaded', () => {
         document.getElementById('addGender').focus();
         return;
       }
-      if (!startTime) {
+      const allowConsultations = addDoctorForm.querySelector('input[name="addAllowConsultations"]:checked')
+        ? Number(addDoctorForm.querySelector('input[name="addAllowConsultations"]:checked').value)
+        : 1;
+      if (allowConsultations !== 0 && !startTime) {
         showToast('Please select doctor start time.', 'error');
         document.getElementById('addStartTime').focus();
         return;
       }
-      if (!endTime) {
+      if (allowConsultations !== 0 && !endTime) {
         showToast('Please select doctor end time.', 'error');
         document.getElementById('addEndTime').focus();
         return;
@@ -1286,12 +1309,15 @@ document.addEventListener('DOMContentLoaded', () => {
         document.getElementById('editGender').focus();
         return;
       }
-      if (!startTime) {
+      const allowConsultations = editDoctorForm.querySelector('input[name="editAllowConsultations"]:checked')
+        ? Number(editDoctorForm.querySelector('input[name="editAllowConsultations"]:checked').value)
+        : 1;
+      if (allowConsultations !== 0 && !startTime) {
         showToast('Please select doctor start time.', 'error');
         document.getElementById('editStartTime').focus();
         return;
       }
-      if (!endTime) {
+      if (allowConsultations !== 0 && !endTime) {
         showToast('Please select doctor end time.', 'error');
         document.getElementById('editEndTime').focus();
         return;
