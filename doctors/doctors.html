@@ -402,6 +402,17 @@
               <input type="text" id="addArea" name="area" class="form-text-input" placeholder="Enter area of specialization" pattern="[^0-9]*" oninput="this.value = this.value.replace(/[0-9]/g, '')" required>
             </div>
 
+            <!-- Row 4b: Studies & Profession -->
+            <div class="form-field-group">
+              <label for="addStudies" class="form-label">Studies / Qualification</label>
+              <input type="text" id="addStudies" name="studies" class="form-text-input" placeholder="e.g. BAMS (RGUHS)">
+            </div>
+
+            <div class="form-field-group">
+              <label for="addProfession" class="form-label">Profession</label>
+              <input type="text" id="addProfession" name="profession" class="form-text-input" placeholder="e.g. Clinical Nutritionist" value="Clinical Nutritionist">
+            </div>
+
             <!-- Row 5: Registration Number & HPR Registration Number -->
             <div class="form-field-group">
               <label for="addReg" class="form-label">Registration Number <span class="required-star">*</span></label>
@@ -558,6 +569,17 @@
               <input type="text" id="editArea" name="area" class="form-text-input" placeholder="Enter area of specialization" pattern="[^0-9]*" oninput="this.value = this.value.replace(/[0-9]/g, '')" required>
             </div>
 
+            <!-- Row 5b: Studies & Profession -->
+            <div class="form-field-group">
+              <label for="editStudies" class="form-label">Studies / Qualification</label>
+              <input type="text" id="editStudies" name="studies" class="form-text-input" placeholder="e.g. BAMS (RGUHS)">
+            </div>
+
+            <div class="form-field-group">
+              <label for="editProfession" class="form-label">Profession</label>
+              <input type="text" id="editProfession" name="profession" class="form-text-input" placeholder="e.g. Clinical Nutritionist">
+            </div>
+
             <!-- Row 6: Registration Number & HPR Registration Number -->
             <div class="form-field-group">
               <label for="editReg" class="form-label">Registration Number <span class="required-star">*</span></label>
@@ -642,6 +664,8 @@
           <div class="detail-row"><span class="detail-key">Year of Experience:</span><span class="detail-val" id="modalDocYoe">-</span></div>
           <div class="detail-row"><span class="detail-key">Expertise:</span><span class="detail-val" id="modalDocExpertise">-</span></div>
           <div class="detail-row"><span class="detail-key">Area:</span><span class="detail-val" id="modalDocArea">-</span></div>
+          <div class="detail-row"><span class="detail-key">Studies / Qualification:</span><span class="detail-val" id="modalDocStudies">-</span></div>
+          <div class="detail-row"><span class="detail-key">Profession:</span><span class="detail-val" id="modalDocProfession">-</span></div>
           <div class="detail-row"><span class="detail-key">Registration Number:</span><span class="detail-val" id="modalDocReg">-</span></div>
           <div class="detail-row"><span class="detail-key">HPR Registration Number:</span><span class="detail-val" id="modalDocHpr">-</span></div>
           <div class="detail-row"><span class="detail-key">Total Appointments:</span><span class="detail-val" id="modalDocAppointments">-</span></div>

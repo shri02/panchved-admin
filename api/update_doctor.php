@@ -99,6 +99,8 @@ $email = trim((string) ($data['email'] ?? $existing_doctor['email']));
 $years_of_experience = $data['years_of_experience'] ?? $data['yoe'] ?? $existing_doctor['years_of_experience'];
 $expertise = trim((string) ($data['expertise'] ?? $existing_doctor['expertise']));
 $area = trim((string) ($data['area'] ?? $existing_doctor['area']));
+$studies = isset($data['studies']) ? trim((string)$data['studies']) : (string)($existing_doctor['studies'] ?? '');
+$profession = isset($data['profession']) ? trim((string)$data['profession']) : (string)($existing_doctor['profession'] ?? '');
 $registration_number = trim((string) ($data['registration_number'] ?? $data['registrationNumber'] ?? $data['regNumber'] ?? $existing_doctor['registration_number']));
 $hpr_registration_number = trim((string) ($data['hpr_registration_number'] ?? $data['hprNumber'] ?? $data['hprRegNumber'] ?? $existing_doctor['hpr_registration_number']));
 $about = isset($data['about']) ? trim((string)$data['about']) : (string)($existing_doctor['about'] ?? '');
@@ -293,6 +295,18 @@ if ($allow_col_res && mysqli_num_rows($allow_col_res) > 0) {
     $has_allow_col = true;
 }
 
+$has_studies_col = false;
+$studies_col_res = @mysqli_query($connection1, "SHOW COLUMNS FROM doctors LIKE 'studies'");
+if ($studies_col_res && mysqli_num_rows($studies_col_res) > 0) {
+    $has_studies_col = true;
+}
+
+$has_profession_col = false;
+$profession_col_res = @mysqli_query($connection1, "SHOW COLUMNS FROM doctors LIKE 'profession'");
+if ($profession_col_res && mysqli_num_rows($profession_col_res) > 0) {
+    $has_profession_col = true;
+}
+
 $set_clauses = [
     'full_name = ?',
     'date_of_birth = ?',
@@ -312,6 +326,18 @@ if ($has_about_col) {
     $set_clauses[] = 'about = ?';
     $types .= 's';
     $bind_values[] = ($about !== '') ? $about : null;
+}
+
+if ($has_studies_col) {
+    $set_clauses[] = 'studies = ?';
+    $types .= 's';
+    $bind_values[] = ($studies !== '') ? $studies : null;
+}
+
+if ($has_profession_col) {
+    $set_clauses[] = 'profession = ?';
+    $types .= 's';
+    $bind_values[] = ($profession !== '') ? $profession : null;
 }
 
 if ($has_ref_col) {

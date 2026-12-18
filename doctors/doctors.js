@@ -588,6 +588,8 @@ document.addEventListener('DOMContentLoaded', () => {
       row.setAttribute('data-yoe', String(yoe));
       row.setAttribute('data-expertise', expertise);
       row.setAttribute('data-area', doc.area || '-');
+      row.setAttribute('data-studies', doc.studies || '');
+      row.setAttribute('data-profession', doc.profession || '');
       row.setAttribute('data-reg', doc.registration_number || '-');
       row.setAttribute('data-hpr', doc.hpr_registration_number || '-');
       row.setAttribute('data-referral-code', doc.referral_code || '');
@@ -866,6 +868,12 @@ document.addEventListener('DOMContentLoaded', () => {
       const areaEl = document.getElementById('editArea');
       if (areaEl) areaEl.value = row.getAttribute('data-area') || '';
 
+      const studiesEl = document.getElementById('editStudies');
+      if (studiesEl) studiesEl.value = row.getAttribute('data-studies') || '';
+
+      const professionEl = document.getElementById('editProfession');
+      if (professionEl) professionEl.value = row.getAttribute('data-profession') || '';
+
       const regEl = document.getElementById('editReg');
       if (regEl) regEl.value = row.getAttribute('data-reg') || '';
 
@@ -969,6 +977,10 @@ document.addEventListener('DOMContentLoaded', () => {
       if (modalDocYoe) modalDocYoe.textContent = row.getAttribute('data-yoe') || '0';
       if (modalDocExpertise) modalDocExpertise.textContent = row.getAttribute('data-expertise') || '-';
       if (modalDocArea) modalDocArea.textContent = row.getAttribute('data-area') || '-';
+      const modalDocStudies = document.getElementById('modalDocStudies');
+      if (modalDocStudies) modalDocStudies.textContent = row.getAttribute('data-studies') || '-';
+      const modalDocProfession = document.getElementById('modalDocProfession');
+      if (modalDocProfession) modalDocProfession.textContent = row.getAttribute('data-profession') || '-';
       if (modalDocReg) modalDocReg.textContent = row.getAttribute('data-reg') || '-';
       if (modalDocHpr) modalDocHpr.textContent = row.getAttribute('data-hpr') || '-';
       const modalDocReferral = document.getElementById('modalDocReferral');
@@ -1008,6 +1020,8 @@ document.addEventListener('DOMContentLoaded', () => {
           if (modalDocYoe) modalDocYoe.textContent = String(d.years_of_experience ?? 0);
           if (modalDocExpertise) modalDocExpertise.textContent = d.expertise || '-';
           if (modalDocArea) modalDocArea.textContent = d.area || '-';
+          if (modalDocStudies) modalDocStudies.textContent = d.studies || '-';
+          if (modalDocProfession) modalDocProfession.textContent = d.profession || '-';
           if (modalDocReg) modalDocReg.textContent = d.registration_number || '-';
           if (modalDocHpr) modalDocHpr.textContent = d.hpr_registration_number || '-';
           if (modalDocReferral) modalDocReferral.textContent = d.referral_code || 'None (Direct)';
@@ -1175,6 +1189,8 @@ document.addEventListener('DOMContentLoaded', () => {
         years_of_experience: Number(yoe) || 0,
         expertise: expertise,
         area: area,
+        studies: document.getElementById('addStudies') ? document.getElementById('addStudies').value.trim() : '',
+        profession: document.getElementById('addProfession') ? document.getElementById('addProfession').value.trim() : '',
         registration_number: reg,
         hpr_registration_number: hpr,
         about: about,
@@ -1347,6 +1363,8 @@ document.addEventListener('DOMContentLoaded', () => {
         years_of_experience: Number(yoe) || 0,
         expertise: expertise,
         area: area,
+        studies: document.getElementById('editStudies') ? document.getElementById('editStudies').value.trim() : '',
+        profession: document.getElementById('editProfession') ? document.getElementById('editProfession').value.trim() : '',
         registration_number: reg,
         hpr_registration_number: hpr,
         about: about,

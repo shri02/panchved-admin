@@ -213,7 +213,21 @@ if ($about_chk && mysqli_num_rows($about_chk) > 0) {
     ";
 }
 
-$allow_select = $has_allow_col ? ", allow_consultations" : "";
+$has_studies_col = false;
+$studies_chk = @mysqli_query($connection1, "SHOW COLUMNS FROM doctors LIKE 'studies'");
+if ($studies_chk && mysqli_num_rows($studies_chk) > 0) {
+    $has_studies_col = true;
+}
+
+$has_profession_col = false;
+$profession_chk = @mysqli_query($connection1, "SHOW COLUMNS FROM doctors LIKE 'profession'");
+if ($profession_chk && mysqli_num_rows($profession_chk) > 0) {
+    $has_profession_col = true;
+}
+
+$allow_select = ($has_allow_col ? ", allow_consultations" : "")
+    . ($has_studies_col ? ", studies" : "")
+    . ($has_profession_col ? ", profession" : "");
 $data_sql = str_replace("FROM doctors", $allow_select . " FROM doctors", $data_sql);
 
 $data_stmt = mysqli_prepare($connection1, $data_sql);

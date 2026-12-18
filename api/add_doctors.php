@@ -102,6 +102,8 @@ function generateDoctorReferralCode($doctor_name, $conn) {
 
 $input_code = strtoupper(trim((string) ($data['referral_code'] ?? $data['referralCode'] ?? '')));
 $referral_code = ($input_code !== '') ? $input_code : generateDoctorReferralCode($full_name, $connection1);
+$studies = trim((string) ($data['studies'] ?? $data['qualification'] ?? ''));
+$profession = trim((string) ($data['profession'] ?? ''));
 
 // Format Start Time and End Time
 $start_time = '09:00:00';
@@ -369,6 +371,18 @@ if ($allow_col_res && mysqli_num_rows($allow_col_res) > 0) {
     $has_allow_col = true;
 }
 
+$has_studies_col = false;
+$studies_col_res = @mysqli_query($connection1, "SHOW COLUMNS FROM doctors LIKE 'studies'");
+if ($studies_col_res && mysqli_num_rows($studies_col_res) > 0) {
+    $has_studies_col = true;
+}
+
+$has_profession_col = false;
+$profession_col_res = @mysqli_query($connection1, "SHOW COLUMNS FROM doctors LIKE 'profession'");
+if ($profession_col_res && mysqli_num_rows($profession_col_res) > 0) {
+    $has_profession_col = true;
+}
+
 $columns = ['full_name', 'date_of_birth', 'phone_number', 'gender', 'email', 'years_of_experience', 'expertise', 'area', 'registration_number', 'hpr_registration_number'];
 $placeholders = ['?', '?', '?', '?', '?', '?', '?', '?', '?', '?'];
 $types = "sssssissss";
@@ -379,6 +393,20 @@ if ($has_about_col) {
     $placeholders[] = '?';
     $types .= 's';
     $bind_values[] = ($about !== '') ? $about : null;
+}
+
+if ($has_studies_col) {
+    $columns[] = 'studies';
+    $placeholders[] = '?';
+    $types .= 's';
+    $bind_values[] = ($studies !== '') ? $studies : null;
+}
+
+if ($has_profession_col) {
+    $columns[] = 'profession';
+    $placeholders[] = '?';
+    $types .= 's';
+    $bind_values[] = ($profession !== '') ? $profession : null;
 }
 
 if ($has_ref_col) {
